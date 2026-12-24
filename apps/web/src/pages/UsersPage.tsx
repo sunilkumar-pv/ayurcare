@@ -1,5 +1,16 @@
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import {
+  History,
+  KeyRound,
+  type LucideIcon,
+  MonitorSmartphone,
+  Pencil,
+  Trash2,
+  UserCheck,
+  UserPlus,
+  UserX,
+} from "lucide-react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "react-router";
 import {
   Role,
@@ -11,6 +22,8 @@ import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { LoadError } from "../components/LoadError.tsx";
 import { Pager } from "../components/Pager.tsx";
 import { SessionsDialog } from "../components/SessionsDialog.tsx";
+import { Button } from "../components/ui/button.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../components/ui/tooltip.tsx";
 import { UserDialog } from "../components/UserDialog.tsx";
 import { apiDelete, apiGet, apiPost } from "../lib/api.ts";
 
@@ -20,6 +33,15 @@ const filterClass = "rounded-md border border-stone-300 bg-white px-3 py-2 text-
 type Action = "deactivate" | "activate" | "reset-password" | "delete";
 type RowDialog = "edit" | "sessions" | Action;
 type OpenDialog = { type: "add" } | { type: RowDialog; user: UserListItem };
+
+const icons: Record<RowDialog, LucideIcon> = {
+  edit: Pencil,
+  sessions: MonitorSmartphone,
+  "reset-password": KeyRound,
+  deactivate: UserX,
+  activate: UserCheck,
+  delete: Trash2,
+};
 
 /** Texts of the confirmation dialogs, and the message shown afterwards. */
 const actions: Record<Action, { title: string; label: string; text: string; done: string }> = {
@@ -146,8 +168,9 @@ export function UsersPage() {
         <button
           type="button"
           onClick={() => open({ type: "add" })}
-          className="rounded-md bg-emerald-800 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-900"
+          className="inline-flex shrink-0 items-center gap-2 rounded-md bg-emerald-800 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-900"
         >
+          <UserPlus className="size-4" aria-hidden="true" />
           Add user
         </button>
       </div>
@@ -251,29 +274,52 @@ function RowActions(props: { user: UserListItem; onOpen: (dialog: OpenDialog) =>
     ? ["edit", "sessions"]
     : ["edit", "sessions", "reset-password", user.active ? "deactivate" : "activate", "delete"];
   return (
-    <div className="flex gap-3 whitespace-nowrap">
+    <div className="flex gap-1">
       {types.map((type) => {
+        const Icon = icons[type];
         const label =
           type === "edit" ? "Edit" : type === "sessions" ? "Sessions" : actions[type].label;
         return (
-          <button
-            key={type}
-            type="button"
-            aria-label={`${label}: ${user.name}`}
-            onClick={() => onOpen({ type, user })}
-            className={`font-medium hover:underline ${type === "delete" ? "text-red-700" : "text-emerald-800"}`}
-          >
-            {label}
-          </button>
+          <IconAction key={type} label={label} danger={type === "delete"}>
+            <button
+              type="button"
+              aria-label={`${label}: ${user.name}`}
+              onClick={() => onOpen({ type, user })}
+            >
+              <Icon aria-hidden="true" />
+            </button>
+          </IconAction>
         );
       })}
-      <Link
-        to={`/audit-log?userId=${user.id}`}
-        aria-label={`Activity: ${user.name}`}
-        className="font-medium text-emerald-800 hover:underline"
-      >
-        Activity
-      </Link>
+      <IconAction label="Activity">
+        <Link to={`/audit-log?userId=${user.id}`} aria-label={`Activity: ${user.name}`}>
+          <History aria-hidden="true" />
+        </Link>
+      </IconAction>
     </div>
+  );
+}
+
+/** Styles a button or link as an icon, and shows its label on hover and keyboard focus. */
+function IconAction(props: { label: string; danger?: boolean; children: ReactNode }) {
+  const { label, danger = false, children } = props;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          asChild
+          variant="ghost"
+          size="icon"
+          className={
+            danger
+              ? "text-red-700 hover:bg-red-50 hover:text-red-800"
+              : "text-emerald-800 hover:bg-emerald-50 hover:text-emerald-900"
+          }
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }
