@@ -1,6 +1,11 @@
 import { useState } from "react";
-import { Navigate, Outlet } from "react-router";
+import { Navigate, NavLink, Outlet } from "react-router";
+import { Role } from "@ayurcare/shared";
 import { authClient } from "../lib/auth-client.ts";
+import { QueryProvider } from "./QueryProvider.tsx";
+
+const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+  `text-sm font-medium hover:text-emerald-800 ${isActive ? "text-emerald-800" : "text-stone-600"}`;
 
 /** Layout for logged-in pages. Sends everyone else to the login page. */
 export function AppLayout() {
@@ -25,7 +30,17 @@ export function AppLayout() {
     <div className="min-h-screen bg-stone-50 text-stone-800">
       <header className="border-b border-stone-200 bg-white">
         <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-          <span className="text-lg font-semibold text-emerald-800">AyurCare</span>
+          <div className="flex items-center gap-6">
+            <span className="text-lg font-semibold text-emerald-800">AyurCare</span>
+            <NavLink to="/" className={navLinkClass}>
+              Home
+            </NavLink>
+            {session.user.role === Role.ADMIN && (
+              <NavLink to="/users" className={navLinkClass}>
+                Users
+              </NavLink>
+            )}
+          </div>
           <div className="flex min-w-0 items-center gap-4">
             <span className="truncate text-sm font-medium">{session.user.name}</span>
             <SignOutButton />
@@ -33,7 +48,9 @@ export function AppLayout() {
         </nav>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8">
-        <Outlet />
+        <QueryProvider key={session.user.id}>
+          <Outlet />
+        </QueryProvider>
       </main>
     </div>
   );

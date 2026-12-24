@@ -9,6 +9,7 @@ import { logger } from "./lib/logger.ts";
 import { errorHandler, notFound } from "./middleware/error.ts";
 import { healthRouter } from "./routes/health.ts";
 import { meRouter } from "./routes/me.ts";
+import { usersRouter } from "./routes/users.ts";
 
 export function createApp() {
   const app = express();
@@ -23,6 +24,7 @@ export function createApp() {
   const api = express.Router();
   api.use("/health", healthRouter);
   api.use("/me", meRouter);
+  api.use("/users", usersRouter);
   app.use("/api/v1", api);
 
   // Unknown API routes get the standard JSON 404.

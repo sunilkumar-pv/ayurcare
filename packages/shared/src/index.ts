@@ -30,8 +30,41 @@ export const newPasswordSchema = z
   .string()
   .regex(/^(?=.*\p{L})(?=.*\d).{8,}$/su, "Use at least 8 characters, with both letters and numbers");
 
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password"),
+    newPassword: newPasswordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    error: "Passwords don't match",
+    path: ["confirmPassword"],
+  });
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+
 export const meResponseSchema = z.object({ data: currentUserSchema });
 export type MeResponse = z.infer<typeof meResponseSchema>;
+
+export const paginationQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(1_000_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export const userListItemSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  email: z.email(),
+  /** null when the account has no valid role, so it can't use the app. */
+  role: roleSchema.nullable(),
+  active: z.boolean(),
+});
+export type UserListItem = z.infer<typeof userListItemSchema>;
+
+export const userListResponseSchema = z.object({
+  data: z.array(userListItemSchema),
+  meta: z.object({ page: z.number(), pageSize: z.number(), total: z.number() }),
+});
+export type UserListResponse = z.infer<typeof userListResponseSchema>;
 
 export const healthResponseSchema = z.object({
   status: z.literal("ok"),
