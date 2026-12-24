@@ -2,6 +2,7 @@
 import { Role } from "@ayurcare/shared";
 import { env } from "../src/env.ts";
 import { auth, DEFAULT_PASSWORD as password } from "../src/lib/auth.ts";
+import { createDefaultSchedule } from "../src/lib/calendar.ts";
 import { nextCode } from "../src/lib/id-sequence.ts";
 import { prisma } from "../src/lib/prisma.ts";
 
@@ -52,6 +53,8 @@ await prisma.doctorProfile.upsert({
     bio: "Sample profile for development.",
   },
 });
+
+await createDefaultSchedule(prisma, userId, null);
 
 const patientLogin = await prisma.user.findFirstOrThrow({
   where: { email: "patient@ayurcare.local" },

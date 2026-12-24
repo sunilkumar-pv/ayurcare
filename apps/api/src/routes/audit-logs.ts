@@ -5,6 +5,8 @@ import {
   auditLogListQuerySchema,
   Role,
 } from "@ayurcare/shared";
+import { indianTime } from "../lib/calendar.ts";
+import { toDateOnly } from "../lib/patients.ts";
 import { prisma } from "../lib/prisma.ts";
 import { requireAuth, requirePasswordChanged, requireRole } from "../middleware/auth.ts";
 
@@ -13,7 +15,7 @@ export const auditLogsRouter = Router();
 auditLogsRouter.use(requireAuth, requirePasswordChanged, requireRole(Role.ADMIN));
 
 /** Entries of these entities have a user's id as their entityId. */
-const USER_ENTITIES = ["user", "doctor_profile"];
+const USER_ENTITIES = ["user", "doctor_profile", "doctor_schedule"];
 /** Entries of these entities have a patient's id as their entityId. */
 const PATIENT_ENTITIES = ["patient", "patient_baseline"];
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -82,33 +84,46 @@ async function patientNames(ids: string[]) {
   return new Map(patients.map(({ id, name, patientCode }) => [id, `${name} (${patientCode})`]));
 }
 
-/** Clinical records, named after the patient they belong to. Deleted ones are included. */
+/** Clinical records are named after the patient, and appointments after the doctor. Deleted ones are included. */
 async function recordNames(idsOf: (entities: string[]) => string[]) {
   const where = (entity: string) => ({ id: { in: idsOf([entity]) }, deletedAt: undefined });
   const patient = { select: { name: true, patientCode: true } };
   const visit = { select: { visitCode: true, patient } };
-  const [treatments, visits, prescriptions, sessions, attachments] = await Promise.all([
-    prisma.treatment.findMany({
-      where: where("treatment"),
-      select: { id: true, title: true, patient },
-    }),
-    prisma.visit.findMany({
-      where: where("visit"),
-      select: { id: true, visitCode: true, patient },
-    }),
-    prisma.prescription.findMany({
-      where: where("prescription"),
-      select: { id: true, visit },
-    }),
-    prisma.therapySession.findMany({
-      where: where("therapy_session"),
-      select: { id: true, treatment: { select: { title: true, patient } } },
-    }),
-    prisma.attachment.findMany({
-      where: where("attachment"),
-      select: { id: true, fileName: true, patient },
-    }),
-  ]);
+  const [treatments, visits, prescriptions, sessions, attachments, appointments, leaves, holidays] =
+    await Promise.all([
+      prisma.treatment.findMany({
+        where: where("treatment"),
+        select: { id: true, title: true, patient },
+      }),
+      prisma.visit.findMany({
+        where: where("visit"),
+        select: { id: true, visitCode: true, patient },
+      }),
+      prisma.prescription.findMany({
+        where: where("prescription"),
+        select: { id: true, visit },
+      }),
+      prisma.therapySession.findMany({
+        where: where("therapy_session"),
+        select: { id: true, treatment: { select: { title: true, patient } } },
+      }),
+      prisma.attachment.findMany({
+        where: where("attachment"),
+        select: { id: true, fileName: true, patient },
+      }),
+      prisma.appointment.findMany({
+        where: where("appointment"),
+        select: { id: true, slotStart: true, doctor: { select: { name: true } } },
+      }),
+      prisma.doctorLeave.findMany({
+        where: where("doctor_leave"),
+        select: { id: true, date: true, doctor: { select: { name: true } } },
+      }),
+      prisma.holiday.findMany({
+        where: where("holiday"),
+        select: { id: true, name: true },
+      }),
+    ]);
   const name = (record: string, owner: { name: string; patientCode: string }) =>
     `${record} · ${owner.name} (${owner.patientCode})`;
   return new Map([
@@ -117,5 +132,8 @@ async function recordNames(idsOf: (entities: string[]) => string[]) {
     ...prescriptions.map((p) => [p.id, name(p.visit.visitCode, p.visit.patient)] as const),
     ...sessions.map((s) => [s.id, name(s.treatment.title, s.treatment.patient)] as const),
     ...attachments.map((a) => [a.id, name(a.fileName, a.patient)] as const),
+    ...appointments.map((a) => [a.id, `${indianTime(a.slotStart)} · ${a.doctor.name}`] as const),
+    ...leaves.map((l) => [l.id, `${toDateOnly(l.date)} · ${l.doctor.name}`] as const),
+    ...holidays.map((h) => [h.id, h.name] as const),
   ]);
 }

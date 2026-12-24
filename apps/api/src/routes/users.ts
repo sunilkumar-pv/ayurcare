@@ -16,7 +16,9 @@ import {
 import { z } from "zod";
 import type { Prisma } from "../generated/prisma/client.ts";
 import { changedFields, writeAudit } from "../lib/audit.ts";
+import { auditActor } from "../lib/clinical.ts";
 import { auth, DEFAULT_PASSWORD } from "../lib/auth.ts";
+import { createDefaultSchedule, flagAppointments, lockCalendar } from "../lib/calendar.ts";
 import { AppError } from "../lib/errors.ts";
 import { prisma } from "../lib/prisma.ts";
 import { createLogin, emailTaken, isEmailTaken } from "../lib/users.ts";
@@ -101,6 +103,7 @@ usersRouter.post("/", async (req, res) => {
       data: { phone: phone || null, createdBy: req.user!.id },
       select: userSelect,
     });
+    if (role === Role.DOCTOR) await createDefaultSchedule(tx, id, req.user!.id);
     const after = auditFields(saved);
     await writeAudit(tx, {
       ...auditEntry(req, id),
@@ -244,6 +247,8 @@ async function changeUser(
 ) {
   const { id } = paramsSchema.parse(req.params);
   return prisma.$transaction(async (tx) => {
+    // Comes before the row lock: bookings take these locks in the same order.
+    await lockCalendar(tx);
     // Lock the row, so the audit log's "before" can't be out of date.
     await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${id}::uuid FOR UPDATE`;
     const target = await tx.user.findUnique({ where: { id }, select: userSelect });
@@ -257,6 +262,11 @@ async function changeUser(
       data: { ...getData(target), updatedBy: req.user!.id },
       select: userSelect,
     });
+    if (user.role === Role.DOCTOR) await createDefaultSchedule(tx, id, req.user!.id);
+    if (target.role === Role.DOCTOR || user.role === Role.DOCTOR) {
+      // Bookings with a doctor who has left need another doctor.
+      await flagAppointments(tx, auditActor(req), { doctorId: id });
+    }
     if (restricted) await tx.session.deleteMany({ where: { userId: id } });
 
     const before = auditFields(target);

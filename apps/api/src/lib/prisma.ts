@@ -36,5 +36,9 @@ export const prisma = new PrismaClient({
     prescription: skipDeleted,
     prescriptionItem: skipDeleted,
     attachment: skipDeleted,
+    doctorSchedule: skipDeleted,
+    holiday: skipDeleted,
+    doctorLeave: skipDeleted,
+    appointment: skipDeleted,
   },
 });

@@ -29,3 +29,16 @@ export function ageOn(dateOfBirth: string, today = todayInIndia()) {
   const years = Number(today.slice(0, 4)) - Number(dateOfBirth.slice(0, 4));
   return today.slice(5) < dateOfBirth.slice(5) ? years - 1 : years;
 }
+
+const clockFormat = new Intl.DateTimeFormat("en-IN", {
+  timeStyle: "short",
+  timeZone: "Asia/Kolkata",
+});
+
+/** The time of day of an ISO time from the API, in India. */
+export const formatClock = (iso: string) => clockFormat.format(new Date(iso));
+
+const longDateFormat = new Intl.DateTimeFormat("en-IN", { dateStyle: "full", timeZone: "UTC" });
+
+/** A YYYY-MM-DD date with its day of the week. */
+export const formatLongDate = (date: string) => longDateFormat.format(new Date(date));

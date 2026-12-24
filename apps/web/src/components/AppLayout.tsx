@@ -52,11 +52,17 @@ export function AppLayout() {
             )}
             {!mustChangePassword && session.user.role !== Role.PATIENT && (
               <>
+                <NavLink to="/appointments" className={navLinkClass}>
+                  Appointments
+                </NavLink>
                 <NavLink to="/patients" className={navLinkClass}>
                   Patients
                 </NavLink>
                 <NavLink to="/doctors" className={navLinkClass}>
                   Doctors
+                </NavLink>
+                <NavLink to="/holidays" className={navLinkClass}>
+                  Holidays
                 </NavLink>
               </>
             )}

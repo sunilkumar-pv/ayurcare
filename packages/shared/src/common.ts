@@ -1,11 +1,13 @@
 import { z } from "zod";
 
-// Used by both index.ts and clinical.ts.
+// Used by index.ts and the files it re-exports.
 
 export const paginationQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(1_000_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
+
+export const PHONE_PATTERN = /^\+?\d[\d -]{5,18}\d$/;
 
 /** Optional text. An empty string means not filled in. */
 export const optionalText = (max: number) =>

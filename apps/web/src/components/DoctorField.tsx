@@ -1,8 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
-import { doctorListResponseSchema, Role } from "@ayurcare/shared";
-import { apiErrorMessage, apiGet } from "../lib/api.ts";
+import { Role } from "@ayurcare/shared";
+import { apiErrorMessage } from "../lib/api.ts";
 import { authClient } from "../lib/auth-client.ts";
+import { useDoctorOptions } from "../lib/doctors.ts";
 import { SelectField } from "./SelectField.tsx";
 
 export const doctorField = { setValueAs: (value: unknown) => value || undefined };
@@ -14,11 +14,7 @@ export const doctorField = { setValueAs: (value: unknown) => value || undefined 
 export function DoctorField(props: Omit<ComponentProps<typeof SelectField>, "label">) {
   const { data: session } = authClient.useSession();
   const isAdmin = session?.user.role === Role.ADMIN;
-  const { data, error } = useQuery({
-    queryKey: ["doctors", "options"],
-    queryFn: ({ signal }) => apiGet("/doctors?pageSize=100", doctorListResponseSchema, signal),
-    enabled: isAdmin,
-  });
+  const { data, error } = useDoctorOptions(isAdmin);
   if (!isAdmin) return null;
   return (
     // The key selects the right option again once the doctors have loaded.

@@ -1,7 +1,14 @@
 import { z } from "zod";
-import { genderSchema, optionalText, paginationQuerySchema, todayInIndia } from "./common.ts";
+import {
+  genderSchema,
+  optionalText,
+  paginationQuerySchema,
+  PHONE_PATTERN,
+  todayInIndia,
+} from "./common.ts";
 
 export { Gender, genderSchema, paginationQuerySchema, todayInIndia } from "./common.ts";
+export * from "./appointments.ts";
 export * from "./clinical.ts";
 
 export const Role = {
@@ -77,7 +84,6 @@ export const updateUserRoleSchema = z.object({
   role: z.enum([Role.DOCTOR, Role.STAFF], "Choose a role"),
 });
 
-const PHONE_PATTERN = /^\+?\d[\d -]{5,18}\d$/;
 /** An empty string means no phone number. */
 const optionalPhoneSchema = z
   .string()

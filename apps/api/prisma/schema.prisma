@@ -12,13 +12,13 @@ datasource db {
 }
 
 model User {
-  id            String         @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  id            String           @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
   name          String
   email         String
-  emailVerified Boolean        @default(false)
+  emailVerified Boolean          @default(false)
   image         String?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
   sessions      Session[]
   accounts      Account[]
   auditLogs     AuditLog[]
@@ -26,6 +26,9 @@ model User {
   patient       Patient?
   treatments    Treatment[]
   visits        Visit[]
+  schedules     DoctorSchedule[]
+  leaves        DoctorLeave[]
+  appointments  Appointment[]
 
   role       String?
   banned     Boolean?  @default(false)
@@ -109,6 +112,7 @@ model Patient {
   treatments            Treatment[]
   visits                Visit[]
   attachments           Attachment[]
+  appointments          Appointment[]
 
   // Trigrams find partial and misspelled names. Needs the pg_trgm extension.
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin)
@@ -381,6 +385,103 @@ model AttachmentFile {
   content      Bytes
 
   @@map("attachment_files")
+}
+
+/// One session of a doctor's week, such as Monday 10:00 to 14:00. Times are Indian time (HH:MM).
+model DoctorSchedule {
+  id          String    @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  doctorId    String    @db.Uuid
+  doctor      User      @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  /// 1 = Monday to 6 = Saturday. Closed on Sundays.
+  weekday     Int
+  startTime   String
+  endTime     String
+  slotMinutes Int       @default(30)
+  branchId    String?   @db.Uuid
+  createdAt   DateTime  @default(now())
+  createdBy   String?   @db.Uuid
+  updatedAt   DateTime  @updatedAt
+  updatedBy   String?   @db.Uuid
+  deletedAt   DateTime?
+  deletedBy   String?   @db.Uuid
+
+  @@index([doctorId])
+  @@map("doctor_schedules")
+}
+
+/// The hospital is closed on these days.
+model Holiday {
+  id        String    @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  date      DateTime  @db.Date
+  name      String
+  branchId  String?   @db.Uuid
+  createdAt DateTime  @default(now())
+  createdBy String?   @db.Uuid
+  updatedAt DateTime  @updatedAt
+  updatedBy String?   @db.Uuid
+  deletedAt DateTime?
+  deletedBy String?   @db.Uuid
+
+  @@unique([date], where: { deletedAt: null })
+  @@map("holidays")
+}
+
+/// A whole day on which a doctor doesn't work.
+model DoctorLeave {
+  id        String    @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  doctorId  String    @db.Uuid
+  doctor    User      @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  date      DateTime  @db.Date
+  reason    String?
+  branchId  String?   @db.Uuid
+  createdAt DateTime  @default(now())
+  createdBy String?   @db.Uuid
+  updatedAt DateTime  @updatedAt
+  updatedBy String?   @db.Uuid
+  deletedAt DateTime?
+  deletedBy String?   @db.Uuid
+
+  @@unique([doctorId, date], where: { deletedAt: null })
+  @@map("doctor_leaves")
+}
+
+enum AppointmentStatus {
+  BOOKED
+  ARRIVED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model Appointment {
+  id              String            @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  doctorId        String            @db.Uuid
+  doctor          User              @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  /// null for a caller who isn't registered, or not linked yet.
+  patientId       String?           @db.Uuid
+  patient         Patient?          @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  callerName      String?
+  callerPhone     String?
+  slotStart       DateTime
+  slotEnd         DateTime
+  status          AppointmentStatus @default(BOOKED)
+  reason          String?
+  /// The doctor no longer works at this time, because of leave, a holiday or changed hours.
+  needsReschedule Boolean           @default(false)
+  cancelReason    String?
+  branchId        String?           @db.Uuid
+  createdAt       DateTime          @default(now())
+  createdBy       String?           @db.Uuid
+  updatedAt       DateTime          @updatedAt
+  updatedBy       String?           @db.Uuid
+  deletedAt       DateTime?
+  deletedBy       String?           @db.Uuid
+
+  // Prevents double-booking, even by two requests at the same moment. Cancelling frees the slot.
+  @@unique([doctorId, slotStart], map: "appointments_one_per_slot", where: raw("((status <> 'CANCELLED'::\"AppointmentStatus\") AND (\"deletedAt\" IS NULL))"))
+  @@index([slotStart])
+  @@index([patientId])
+  @@map("appointments")
 }
 
 /// Better Auth's request counters, one row per address and path.

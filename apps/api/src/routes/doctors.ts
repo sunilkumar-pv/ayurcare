@@ -15,6 +15,7 @@ import { AppError } from "../lib/errors.ts";
 import { prisma } from "../lib/prisma.ts";
 import { requireAuth, requirePasswordChanged, requireRole } from "../middleware/auth.ts";
 import { clientIp } from "../middleware/client-ip.ts";
+import { doctorCalendarRouter } from "./doctor-calendar.ts";
 
 export const doctorsRouter = Router();
 
@@ -101,3 +102,5 @@ doctorsRouter.put("/:userId/profile", requireRole(Role.ADMIN), async (req, res) 
   const body: DoctorResponse = { data: toDoctor(doctor) };
   res.json(body);
 });
+
+doctorsRouter.use("/:id", requireRole(Role.ADMIN, Role.DOCTOR, Role.STAFF), doctorCalendarRouter);

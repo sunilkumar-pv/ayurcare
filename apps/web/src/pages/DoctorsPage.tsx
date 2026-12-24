@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "react-router";
 import { type Doctor, doctorListResponseSchema, Role } from "@ayurcare/shared";
 import { DoctorProfileDialog } from "../components/DoctorProfileDialog.tsx";
 import { LoadError } from "../components/LoadError.tsx";
@@ -66,6 +67,12 @@ export function DoctorsPage() {
                   )}
                 </div>
                 <Profile profile={doctor.profile} />
+                <Link
+                  to={`/doctors/${doctor.id}`}
+                  className="mt-3 inline-block text-sm font-medium text-emerald-800 underline"
+                >
+                  Hours and leave
+                </Link>
               </li>
             ))}
           </ul>
