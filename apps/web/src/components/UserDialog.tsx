@@ -25,7 +25,8 @@ type Props = {
 
 export function UserDialog({ user, onClose, onSaved }: Props) {
   const canSetRole = !user || (!user.isSystem && user.role !== Role.PATIENT);
-  const currentRole = user?.role === Role.DOCTOR || user?.role === Role.STAFF ? user.role : undefined;
+  const currentRole =
+    user?.role === Role.DOCTOR || user?.role === Role.STAFF ? user.role : undefined;
   const {
     register,
     handleSubmit,

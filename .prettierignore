@@ -1,0 +1,12 @@
+# Generated files
+dist/
+apps/api/src/generated/
+bun.lock
+
+# Created by an editor extension
+.github/modernize/
+
+# Kept as written
+*.md
+.agents/
+.claude/

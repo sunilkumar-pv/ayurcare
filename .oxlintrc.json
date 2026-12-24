@@ -1,0 +1,14 @@
+{
+  "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y"],
+  "options": { "typeAware": true },
+  "categories": { "correctness": "error" },
+  "rules": {
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "jsx-a11y/no-autofocus": "off",
+    "jsx-a11y/prefer-tag-over-role": "off"
+  },
+  "ignorePatterns": ["**/dist/**", "**/generated/**", ".github/modernize/**"]
+}

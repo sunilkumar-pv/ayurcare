@@ -31,6 +31,8 @@ bun install
 bun run dev          # API (:3000, watch) + web (:5173, proxies /api to :3000)
 bun run dev:api | dev:web
 bun run typecheck    # tsc in every workspace
+bun run lint         # Oxlint (with type-aware rules) + Prettier check
+bun run lint:fix     # fix what can be fixed, and format
 bun run test         # API tests (bun:test, preload: apps/api/tests/setup.ts)
 bun run build        # web build, then API bundle into apps/api/dist
 bun run start        # production: API also serves apps/web/dist
@@ -66,7 +68,7 @@ For the test database, prefix the command with `NODE_ENV=test` (for example `NOD
   - Relative imports use the `.ts` extension (`./env.ts`).
   - Type-only imports use `import type`, because `verbatimModuleSyntax` is on.
   - Indexed access may be `undefined`, because `noUncheckedIndexedAccess` is on.
-- Formatting: 2 spaces, LF, UTF-8 (`.editorconfig`). No ESLint or Prettier yet.
+- Formatting: 2 spaces, LF, UTF-8 (`.editorconfig`). Prettier formats the code (100 columns) and Oxlint checks it. Run `bun run lint` before finishing a change. Oxlint replaces ESLint because typescript-eslint doesn't support TypeScript 7.
 - Every change to a record writes to the audit log: call `writeAudit(tx, …)` (`lib/audit.ts`) in the same transaction. Never put passwords in it.
 - Never log patient data.
 

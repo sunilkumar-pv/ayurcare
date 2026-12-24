@@ -65,8 +65,7 @@ export function DoctorProfileDialog({ doctor, onClose, onSaved }: Props) {
         <TextField
           {...register("yearsOfExperience", {
             // An empty field means "not filled in", not 0.
-            setValueAs: (value: unknown) =>
-              value === "" || value === null ? null : Number(value),
+            setValueAs: (value: unknown) => (value === "" || value === null ? null : Number(value)),
           })}
           label="Years of experience"
           inputMode="numeric"

@@ -10,9 +10,8 @@ const server = createApp().listen(env.PORT, () => {
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => {
     logger.info(`${signal} received, shutting down`);
-    server.close(async () => {
-      await prisma.$disconnect();
-      process.exit(0);
+    server.close(() => {
+      void prisma.$disconnect().finally(() => process.exit(0));
     });
   });
 }

@@ -164,8 +164,10 @@ function Changes({ changes }: { changes: AuditLog["changes"] }) {
     <ul className="text-stone-600">
       {fields.map((field) => (
         <li key={field}>
-          <span className="capitalize">{field.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`)}</span>:{" "}
-          {before && show(before[field])}
+          <span className="capitalize">
+            {field.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`)}
+          </span>
+          : {before && show(before[field])}
           {before && after && " → "}
           {after && show(after[field])}
         </li>
@@ -177,5 +179,5 @@ function Changes({ changes }: { changes: AuditLog["changes"] }) {
 function show(value: unknown) {
   if (value === null || value === undefined || value === "") return "none";
   if (typeof value === "boolean") return value ? "yes" : "no";
-  return typeof value === "object" ? JSON.stringify(value) : String(value);
+  return typeof value === "string" ? value : JSON.stringify(value);
 }

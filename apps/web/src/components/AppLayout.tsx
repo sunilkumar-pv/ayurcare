@@ -21,7 +21,11 @@ export function AppLayout() {
       return (
         <div role="alert" className="p-8 text-center text-sm text-stone-700">
           <p>Unable to reach the server.</p>
-          <button type="button" onClick={() => void refetch()} className="mt-2 font-medium text-emerald-800 underline">
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="mt-2 font-medium text-emerald-800 underline"
+          >
             Try again
           </button>
         </div>

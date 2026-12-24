@@ -1,8 +1,4 @@
-import {
-  keepPreviousData,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { type Doctor, doctorListResponseSchema, Role } from "@ayurcare/shared";
 import { DoctorProfileDialog } from "../components/DoctorProfileDialog.tsx";
@@ -23,11 +19,7 @@ export function DoctorsPage() {
   const { data, error, isPlaceholderData, refetch } = useQuery({
     queryKey: ["doctors", page],
     queryFn: ({ signal }) =>
-      apiGet(
-        `/doctors?page=${page}&pageSize=${PAGE_SIZE}`,
-        doctorListResponseSchema,
-        signal,
-      ),
+      apiGet(`/doctors?page=${page}&pageSize=${PAGE_SIZE}`, doctorListResponseSchema, signal),
     placeholderData: keepPreviousData,
   });
 
@@ -56,10 +48,7 @@ export function DoctorsPage() {
         <>
           <ul className="mt-6 grid gap-4 md:grid-cols-2">
             {data.data.map((doctor) => (
-              <li
-                key={doctor.id}
-                className="rounded-xl border border-stone-200 bg-white p-5"
-              >
+              <li key={doctor.id} className="rounded-xl border border-stone-200 bg-white p-5">
                 <div className="flex items-start justify-between gap-4">
                   <h2 className="font-semibold">{doctor.name}</h2>
                   {canEdit && (
@@ -108,12 +97,8 @@ function Profile({ profile }: { profile: Doctor["profile"] }) {
       {profile?.specialization && (
         <p className="font-medium text-emerald-800">{profile.specialization}</p>
       )}
-      {facts.length > 0 && (
-        <p className="text-stone-600">{facts.join(" · ")}</p>
-      )}
-      {profile?.bio && (
-        <p className="break-words whitespace-pre-line">{profile.bio}</p>
-      )}
+      {facts.length > 0 && <p className="text-stone-600">{facts.join(" · ")}</p>}
+      {profile?.bio && <p className="break-words whitespace-pre-line">{profile.bio}</p>}
     </div>
   );
 }

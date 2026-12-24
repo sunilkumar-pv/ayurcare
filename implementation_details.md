@@ -73,7 +73,7 @@ MVP Phases 0–5 (each with its API and its screens)  →  Release 2
    - `bun --watch` for development
    - `bun build` for the production bundle
    - `tsc --noEmit` for type checking (`bun run typecheck`)
-4. **Lint / format:** ESLint + Prettier, run with `bun run lint`.
+4. **Lint / format:** Oxlint + Prettier, run with `bun run lint` (`bun run lint:fix` to fix and format).
 5. **Environment config:** a Zod check runs at startup, and the app refuses to start if a value is missing or invalid.
    - `NODE_ENV`, `PORT`, `DATABASE_URL`
    - `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `APP_ORIGIN`

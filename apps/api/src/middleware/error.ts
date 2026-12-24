@@ -4,7 +4,13 @@ import { ZodError } from "zod";
 import { AppError } from "../lib/errors.ts";
 
 export const notFound: RequestHandler = (req, _res, next) => {
-  next(new AppError(404, "NOT_FOUND", `Route ${req.method} ${req.originalUrl.split("?")[0]} not found`));
+  next(
+    new AppError(
+      404,
+      "NOT_FOUND",
+      `Route ${req.method} ${req.originalUrl.split("?")[0]} not found`,
+    ),
+  );
 };
 
 // Express 5 forwards rejected promises from async handlers here automatically.

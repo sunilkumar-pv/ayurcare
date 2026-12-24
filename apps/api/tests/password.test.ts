@@ -26,8 +26,7 @@ const post = (path: string, body: unknown) =>
     body: JSON.stringify(body),
   });
 const get = (path: string) => fetch(`${baseUrl}${path}`, { headers: { cookie } });
-const mustChange = async () =>
-  (await prisma.user.findUniqueOrThrow({ where })).mustChangePassword;
+const mustChange = async () => (await prisma.user.findUniqueOrThrow({ where })).mustChangePassword;
 
 beforeAll(async () => {
   // No real route uses requirePasswordChanged yet, so guard a test-only one.

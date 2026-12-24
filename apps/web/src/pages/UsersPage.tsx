@@ -1,7 +1,12 @@
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Role, type UserListItem, userListResponseSchema, userResponseSchema } from "@ayurcare/shared";
+import {
+  Role,
+  type UserListItem,
+  userListResponseSchema,
+  userResponseSchema,
+} from "@ayurcare/shared";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { LoadError } from "../components/LoadError.tsx";
 import { Pager } from "../components/Pager.tsx";
@@ -214,7 +219,9 @@ export function UsersPage() {
                     <td className="px-4 py-3">{user.email}</td>
                     <td className="px-4 py-3 whitespace-nowrap">{user.phone ?? "—"}</td>
                     <td className="px-4 py-3 capitalize">{user.role ?? "None"}</td>
-                    <td className={`px-4 py-3 ${user.active ? "text-emerald-800" : "text-red-700"}`}>
+                    <td
+                      className={`px-4 py-3 ${user.active ? "text-emerald-800" : "text-red-700"}`}
+                    >
                       {user.active ? "Active" : "Deactivated"}
                     </td>
                     <td className="px-4 py-3">
@@ -246,7 +253,8 @@ function RowActions(props: { user: UserListItem; onOpen: (dialog: OpenDialog) =>
   return (
     <div className="flex gap-3 whitespace-nowrap">
       {types.map((type) => {
-        const label = type === "edit" ? "Edit" : type === "sessions" ? "Sessions" : actions[type].label;
+        const label =
+          type === "edit" ? "Edit" : type === "sessions" ? "Sessions" : actions[type].label;
         return (
           <button
             key={type}

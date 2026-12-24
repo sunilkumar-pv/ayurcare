@@ -285,7 +285,7 @@ ayurcare/
 |---|---|
 | API tests (backend phases) | **`@playwright/test`** using its `request` API, run against a separate `ayurcare_test` database. **Only the necessary cases:** the main path, permission checks and key business rules. |
 | Browser tests (frontend phases) | **`@playwright/test`**, for the MVP acceptance checklist (project-scope §13.3) |
-| Linting / formatting | `eslint` + `prettier` |
+| Linting / formatting | `oxlint` (with `oxlint-tsgolint` for type-aware rules) + `prettier`. Not ESLint: `typescript-eslint` doesn't support TypeScript 7 yet. |
 | CI | GitHub Actions: lint → test → build on every pull request |
 
 ---

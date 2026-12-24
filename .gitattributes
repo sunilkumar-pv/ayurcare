@@ -1,0 +1,2 @@
+# LF everywhere, also on Windows (matches .editorconfig and Prettier).
+* text=auto eol=lf

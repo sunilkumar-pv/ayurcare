@@ -20,10 +20,7 @@ export async function writeAudit(db: Pick<typeof prisma, "auditLog">, entry: Ent
 }
 
 /** Only the fields that differ, or undefined when nothing changed. */
-export function changedFields(
-  before: AuditFields,
-  after: AuditFields,
-): AuditChanges | undefined {
+export function changedFields(before: AuditFields, after: AuditFields): AuditChanges | undefined {
   const keys = Object.keys(after).filter((key) => before[key] !== after[key]);
   if (keys.length === 0) return undefined;
   const pick = (from: AuditFields) =>

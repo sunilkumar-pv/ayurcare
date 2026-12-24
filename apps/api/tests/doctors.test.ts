@@ -16,7 +16,10 @@ import { prisma } from "../src/lib/prisma.ts";
 const runId = crypto.randomUUID();
 const password = "correct-horse-1";
 const roles = [Role.ADMIN, Role.DOCTOR, Role.STAFF, Role.PATIENT];
-const ids = Object.fromEntries(roles.map((role) => [role, crypto.randomUUID()])) as Record<Role, string>;
+const ids = Object.fromEntries(roles.map((role) => [role, crypto.randomUUID()])) as Record<
+  Role,
+  string
+>;
 const cookies = {} as Record<Role, string>;
 
 const profile = {
@@ -138,7 +141,11 @@ describe("doctors", () => {
 
   test("rejects users who aren't doctors and invalid values", async () => {
     await expectError(await put(Role.ADMIN, ids.staff, profile), 404, "NOT_FOUND");
-    for (const bad of [{ yearsOfExperience: -1 }, { yearsOfExperience: 2.5 }, { bio: "x".repeat(1001) }]) {
+    for (const bad of [
+      { yearsOfExperience: -1 },
+      { yearsOfExperience: 2.5 },
+      { bio: "x".repeat(1001) },
+    ]) {
       const res = await put(Role.ADMIN, ids.doctor, { ...profile, ...bad });
       await expectError(res, 400, "VALIDATION_ERROR");
     }

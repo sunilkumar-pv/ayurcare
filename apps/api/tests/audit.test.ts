@@ -77,7 +77,9 @@ afterAll(async () => {
   server.close();
   const users = { email: { endsWith: `${runId}@test.local` }, deletedAt: undefined };
   const ids = (await prisma.user.findMany({ where: users, select: { id: true } })).map((u) => u.id);
-  await prisma.auditLog.deleteMany({ where: { OR: [{ userId: { in: ids } }, { entityId: { in: ids } }] } });
+  await prisma.auditLog.deleteMany({
+    where: { OR: [{ userId: { in: ids } }, { entityId: { in: ids } }] },
+  });
   await prisma.user.deleteMany({ where: { id: { in: ids } } });
 });
 
@@ -156,7 +158,10 @@ describe("audit log", () => {
     expect((await send("GET", "/v1/audit-logs", undefined, "")).status).toBe(401);
     for (const role of [Role.DOCTOR, Role.STAFF, Role.PATIENT]) {
       const user = await createUser(`reader-${role}`);
-      await prisma.user.update({ where: { id: user.id }, data: { role, mustChangePassword: false } });
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { role, mustChangePassword: false },
+      });
       const cookie = await signIn(user.email, "123456");
       const res = await send("GET", "/v1/audit-logs", undefined, cookie);
       expect(res.status).toBe(403);

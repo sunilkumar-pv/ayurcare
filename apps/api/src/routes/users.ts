@@ -113,7 +113,11 @@ usersRouter.post("/", async (req, res) => {
       select: userSelect,
     });
     const after = auditFields(saved);
-    await writeAudit(tx, { ...auditEntry(req, id), action: AuditAction.CREATE, changes: { after } });
+    await writeAudit(tx, {
+      ...auditEntry(req, id),
+      action: AuditAction.CREATE,
+      changes: { after },
+    });
     return saved;
   });
   const body: UserResponse = { data: toListItem(user) };

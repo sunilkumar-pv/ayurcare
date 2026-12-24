@@ -1,7 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { type ApiError, Role, userListResponseSchema, userResponseSchema, userSessionsResponseSchema } from "@ayurcare/shared";
+import {
+  type ApiError,
+  Role,
+  userListResponseSchema,
+  userResponseSchema,
+  userSessionsResponseSchema,
+} from "@ayurcare/shared";
 import { createApp } from "../src/app.ts";
 import { env } from "../src/env.ts";
 import { auth } from "../src/lib/auth.ts";
@@ -143,7 +149,7 @@ describe("POST /api/v1/users", () => {
   test("two requests at once create only one user", async () => {
     const input = newUser("race");
     const results = await Promise.all([post(input), post(input)]);
-    expect(results.map((res) => res.status).sort()).toEqual([201, 409]);
+    expect(results.map((res) => res.status).sort((a, b) => a - b)).toEqual([201, 409]);
     expect(await countOf(input)).toBe(1);
   });
 
@@ -293,8 +299,9 @@ describe("managing a user", () => {
 
   test("filters the list by search text, role and status", async () => {
     const total = async (query: string) =>
-      userListResponseSchema.parse(await (await get(`?q=${userEmail.toUpperCase()}&${query}`)).json())
-        .meta.total;
+      userListResponseSchema.parse(
+        await (await get(`?q=${userEmail.toUpperCase()}&${query}`)).json(),
+      ).meta.total;
     expect(await total("role=staff&status=active")).toBe(1);
     expect(await total("role=doctor")).toBe(0);
     expect(await total("status=deactivated")).toBe(0);

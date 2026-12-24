@@ -2,14 +2,24 @@
   "name": "ayurcare",
   "private": true,
   "type": "module",
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "dev": "bun --filter '@ayurcare/api' --filter '@ayurcare/web' dev",
     "dev:api": "bun --filter '@ayurcare/api' dev",
     "dev:web": "bun --filter '@ayurcare/web' dev",
     "build": "bun --filter '@ayurcare/web' build && bun --filter '@ayurcare/api' build",
     "start": "bun --filter '@ayurcare/api' start",
+    "lint": "oxlint --deny-warnings && prettier --check .",
+    "lint:fix": "oxlint --fix && prettier --write .",
     "typecheck": "bun --filter '*' typecheck",
     "test": "bun --filter '@ayurcare/api' test"
+  },
+  "devDependencies": {
+    "oxlint": "^1.99.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "prettier": "^3.10.3"
   }
 }

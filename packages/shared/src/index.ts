@@ -28,7 +28,10 @@ export type LoginInput = z.infer<typeof loginSchema>;
 /** Rule for passwords that users choose themselves (project-scope §4.2). */
 export const newPasswordSchema = z
   .string()
-  .regex(/^(?=.*\p{L})(?=.*\d).{8,}$/su, "Use at least 8 characters, with both letters and numbers");
+  .regex(
+    /^(?=.*\p{L})(?=.*\d).{8,}$/su,
+    "Use at least 8 characters, with both letters and numbers",
+  );
 
 export const changePasswordSchema = z
   .object({
