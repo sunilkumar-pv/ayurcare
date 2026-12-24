@@ -18,6 +18,13 @@ export const currentUserSchema = z.object({
 });
 export type CurrentUser = z.infer<typeof currentUserSchema>;
 
+/** Only checks that a password was entered: the default one doesn't meet newPasswordSchema. */
+export const loginSchema = z.object({
+  email: z.email("Enter a valid email address"),
+  password: z.string().min(1, "Enter your password"),
+});
+export type LoginInput = z.infer<typeof loginSchema>;
+
 /** Rule for passwords that users choose themselves (project-scope §4.2). */
 export const newPasswordSchema = z
   .string()
