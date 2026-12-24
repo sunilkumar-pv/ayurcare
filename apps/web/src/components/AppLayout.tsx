@@ -42,8 +42,8 @@ export function AppLayout() {
   return (
     <div className="min-h-screen bg-stone-50 text-stone-800">
       <header className="border-b border-stone-200 bg-white">
-        <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-          <div className="flex items-center gap-6">
+        <nav className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <span className="text-lg font-semibold text-emerald-800">AyurCare</span>
             {!mustChangePassword && (
               <NavLink to="/" className={navLinkClass}>
@@ -51,9 +51,14 @@ export function AppLayout() {
               </NavLink>
             )}
             {!mustChangePassword && session.user.role !== Role.PATIENT && (
-              <NavLink to="/doctors" className={navLinkClass}>
-                Doctors
-              </NavLink>
+              <>
+                <NavLink to="/patients" className={navLinkClass}>
+                  Patients
+                </NavLink>
+                <NavLink to="/doctors" className={navLinkClass}>
+                  Doctors
+                </NavLink>
+              </>
             )}
             {!mustChangePassword && session.user.role === Role.ADMIN && (
               <>

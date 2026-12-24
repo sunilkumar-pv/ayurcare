@@ -240,7 +240,8 @@ Indexes:
 | `PATCH /api/v1/patients/:id` | Admin | Edit patient details |
 | `DELETE /api/v1/patients/:id` | Admin | Soft delete |
 | `POST /api/v1/patients/:id/login` | Admin, Staff | Create the patient's login (role is always `PATIENT`; default password) |
-| `POST /api/v1/patients/import` | Admin | Import legacy patients **keeping their existing codes**; reports per-row errors; raises `id_sequences.lastSerial` so new codes continue after the imported ones. **The file format is still open (A-6);** this endpoint is built last in Phase 2, once the format is decided. |
+| `POST /api/v1/patients/:id/consent` | Admin, Staff | Record the consent of a patient imported without it |
+| `POST /api/v1/patients/import` | Admin | Import legacy patients **keeping their existing codes**; reports per-row errors; raises `id_sequences.lastSerial` so new codes continue after the imported ones. The body is a CSV file (A-6). `?dryRun=true` only checks it. A file with any error is not imported at all. |
 
 ### 5.4 Seed
 
@@ -486,5 +487,5 @@ All endpoints are for **Admin and Doctor** unless stated otherwise.
 | A-3 | ✅ Confirmed | A patient can have **only one active treatment at a time** (see §6.4). |
 | A-4 | ✅ Confirmed | Appointments can be booked up to **60 days** ahead. |
 | A-5 | ✅ Confirmed | Dashboard appointment counts **exclude cancelled** appointments. |
-| A-6 | ⏳ Open | **Legacy import file format** (JSON, CSV or Excel) is undecided. It must be decided before the import endpoint is built (last step of Phase 2). |
+| A-6 | ✅ Confirmed | The **legacy import file is CSV** (UTF-8, dates as DD-MM-YYYY). Patient ID, name, gender and phone are required. |
 | A-7 | ✅ Confirmed | Staff see only **basic patient details** (name, code, contact details); clinical data is hidden from them. Staff **can book, reschedule and cancel appointments**.. |

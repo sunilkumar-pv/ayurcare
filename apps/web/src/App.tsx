@@ -7,6 +7,9 @@ import { ChangePasswordPage } from "./pages/ChangePasswordPage.tsx";
 import { DoctorsPage } from "./pages/DoctorsPage.tsx";
 import { HomePage } from "./pages/HomePage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
+import { ImportPatientsPage } from "./pages/ImportPatientsPage.tsx";
+import { PatientPage } from "./pages/PatientPage.tsx";
+import { PatientsPage } from "./pages/PatientsPage.tsx";
 import { UsersPage } from "./pages/UsersPage.tsx";
 
 export function App() {
@@ -18,9 +21,12 @@ export function App() {
           <Route index element={<HomePage />} />
           <Route path="change-password" element={<ChangePasswordPage />} />
           <Route element={<RequireRole roles={[Role.ADMIN, Role.DOCTOR, Role.STAFF]} />}>
+            <Route path="patients" element={<PatientsPage />} />
+            <Route path="patients/:id" element={<PatientPage />} />
             <Route path="doctors" element={<DoctorsPage />} />
           </Route>
           <Route element={<RequireRole roles={[Role.ADMIN]} />}>
+            <Route path="patients/import" element={<ImportPatientsPage />} />
             <Route path="users" element={<UsersPage />} />
             <Route path="audit-log" element={<AuditLogPage />} />
           </Route>

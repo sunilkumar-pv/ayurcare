@@ -5,7 +5,7 @@ import helmet from "helmet";
 import { pinoHttp } from "pino-http";
 import { env } from "./env.ts";
 import { auth } from "./lib/auth.ts";
-import { logger } from "./lib/logger.ts";
+import { logger, withoutQuery } from "./lib/logger.ts";
 import { setClientIp } from "./middleware/client-ip.ts";
 import { errorHandler, notFound } from "./middleware/error.ts";
 import { originCheck } from "./middleware/origin.ts";
@@ -13,6 +13,7 @@ import { auditLogsRouter } from "./routes/audit-logs.ts";
 import { doctorsRouter } from "./routes/doctors.ts";
 import { healthRouter } from "./routes/health.ts";
 import { meRouter } from "./routes/me.ts";
+import { patientsRouter } from "./routes/patients.ts";
 import { usersRouter } from "./routes/users.ts";
 
 export function createApp() {
@@ -24,7 +25,7 @@ export function createApp() {
     app.set("trust proxy", ["loopback", "linklocal", "uniquelocal"]);
   }
   app.use(helmet());
-  app.use(pinoHttp({ logger }));
+  app.use(pinoHttp({ logger, serializers: { req: withoutQuery } }));
   app.use(setClientIp);
   // Must come before express.json(): Better Auth reads the raw request body itself.
   app.all("/api/auth/*splat", toNodeHandler(auth));
@@ -36,6 +37,7 @@ export function createApp() {
   api.use("/me", meRouter);
   api.use("/users", usersRouter);
   api.use("/doctors", doctorsRouter);
+  api.use("/patients", patientsRouter);
   api.use("/audit-logs", auditLogsRouter);
   app.use("/api/v1", api);
 

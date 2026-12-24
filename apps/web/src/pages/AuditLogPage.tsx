@@ -7,7 +7,7 @@ import { apiGet } from "../lib/api.ts";
 import { formatTime } from "../lib/format.ts";
 
 const PAGE_SIZE = 20;
-const FILTERS = ["userId", "action", "from", "to"] as const;
+const FILTERS = ["userId", "entityId", "action", "from", "to"] as const;
 const filterClass = "rounded-md border border-stone-300 bg-white px-3 py-2 text-sm";
 
 const actionLabels: Record<AuditAction, string> = {
@@ -24,6 +24,7 @@ export function AuditLogPage() {
   const [params, setParams] = useSearchParams();
   const page = Math.max(1, Math.trunc(Number(params.get("page"))) || 1);
   const userId = params.get("userId");
+  const entityId = params.get("entityId");
 
   function change(name: string, value: string) {
     setParams((current) => {
@@ -85,6 +86,19 @@ export function AuditLogPage() {
             className="font-medium text-emerald-800 underline"
           >
             Show everyone
+          </button>
+        </p>
+      )}
+      {entityId && (
+        <p className="mt-4 text-sm">
+          Showing only what was done to{" "}
+          <strong>{(!isPlaceholderData && data?.data[0]?.entityName) || "this record"}</strong>.{" "}
+          <button
+            type="button"
+            onClick={() => change("entityId", "")}
+            className="font-medium text-emerald-800 underline"
+          >
+            Show everything
           </button>
         </p>
       )}

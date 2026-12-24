@@ -23,6 +23,7 @@ model User {
   accounts      Account[]
   auditLogs     AuditLog[]
   doctorProfile DoctorProfile?
+  patient       Patient?
 
   role       String?
   banned     Boolean?  @default(false)
@@ -65,6 +66,65 @@ model DoctorProfile {
   deletedBy         String?   @db.Uuid
 
   @@map("doctor_profiles")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+model Patient {
+  id                    String    @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  /// YYYY-MM-NNNN. Never changed or reused, so it stays unique even among deleted patients.
+  patientCode           String    @unique
+  name                  String
+  /// null when the patient doesn't know it.
+  dateOfBirth           DateTime? @db.Date
+  gender                Gender
+  phone                 String
+  email                 String?
+  address               String?
+  emergencyContactName  String?
+  emergencyContactPhone String?
+  /// Consent to store health data (DPDP Act 2023).
+  consentGiven          Boolean   @default(false)
+  consentAt             DateTime?
+  consentRecordedBy     String?   @db.Uuid
+  /// Imported from the paper records, with its existing code.
+  isLegacy              Boolean   @default(false)
+  /// The patient's own login, if they have one.
+  userId                String?   @unique @db.Uuid
+  user                  User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  branchId              String?   @db.Uuid
+  createdAt             DateTime  @default(now())
+  createdBy             String?   @db.Uuid
+  updatedAt             DateTime  @updatedAt
+  updatedBy             String?   @db.Uuid
+  deletedAt             DateTime?
+  deletedBy             String?   @db.Uuid
+
+  // Trigrams find partial and misspelled names. Needs the pg_trgm extension.
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([phone])
+  @@index([email])
+  @@map("patients")
+}
+
+enum SequenceType {
+  PATIENT
+  VISIT
+}
+
+/// The last serial number given out for each kind of code, per month.
+model IdSequence {
+  type       SequenceType
+  year       Int
+  month      Int
+  lastSerial Int
+
+  @@id([type, year, month])
+  @@map("id_sequences")
 }
 
 /// Better Auth's request counters, one row per address and path.

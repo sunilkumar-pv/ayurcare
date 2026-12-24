@@ -1,4 +1,3 @@
-import { APIError } from "better-auth/api";
 import { type Request, Router } from "express";
 import {
   AuditAction,
@@ -15,11 +14,12 @@ import {
   type UserResponse,
 } from "@ayurcare/shared";
 import { z } from "zod";
-import { Prisma } from "../generated/prisma/client.ts";
+import type { Prisma } from "../generated/prisma/client.ts";
 import { changedFields, writeAudit } from "../lib/audit.ts";
 import { auth, DEFAULT_PASSWORD } from "../lib/auth.ts";
 import { AppError } from "../lib/errors.ts";
 import { prisma } from "../lib/prisma.ts";
+import { createLogin, emailTaken, isEmailTaken } from "../lib/users.ts";
 import {
   requireAuth,
   requirePasswordChanged,
@@ -46,7 +46,6 @@ type UserRow = Prisma.UserGetPayload<{ select: typeof userSelect }>;
 
 const paramsSchema = z.object({ id: z.uuid() });
 const notFound = () => new AppError(404, "NOT_FOUND", "User not found");
-const emailTaken = () => new AppError(409, "EMAIL_TAKEN", "A user with this email already exists");
 
 function toListItem(user: UserRow): UserListItem {
   return {
@@ -93,17 +92,7 @@ usersRouter.get("/", async (req, res) => {
 
 usersRouter.post("/", async (req, res) => {
   const { name, email, phone, role } = createUserSchema.parse(req.body);
-  let id: string;
-  try {
-    // Called without headers, so Better Auth skips its own permission check: the guards above apply.
-    const created = await auth.api.createUser({
-      body: { name, email, password: DEFAULT_PASSWORD, data: { role, mustChangePassword: true } },
-    });
-    id = created.user.id;
-  } catch (err) {
-    if (isEmailTaken(err)) throw emailTaken();
-    throw err;
-  }
+  const id = await createLogin({ name, email, role });
 
   // Better Auth doesn't know these fields, so they are set separately.
   const user = await prisma.$transaction(async (tx) => {
@@ -287,12 +276,4 @@ function auditEntry(req: Request, entityId: string) {
 function auditFields(user: UserRow) {
   const { name, email, phone, role, active } = toListItem(user);
   return { name, email, phone, role, active };
-}
-
-function isEmailTaken(err: unknown) {
-  if (err instanceof APIError) {
-    return err.body?.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL";
-  }
-  // Two requests at once can both pass Better Auth's check; the unique index stops the second.
-  return err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002";
 }

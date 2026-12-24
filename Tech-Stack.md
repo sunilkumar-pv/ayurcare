@@ -49,6 +49,7 @@ Browser ──HTTPS──► Caddy (TLS) ──► Express (Bun)
 | Authentication & sessions | `better-auth` | Database sessions, password hashing, roles, banning users, session revocation, rate limiting. See §3. |
 | Access control | `requireAuth` + `requireRole(...)` middleware built on Better Auth's `getSession` | Follows the permissions matrix in project-scope §3.1 |
 | File uploads | `multer` (memory storage) + `file-type` | PDF / JPG / PNG only, max 10 MB. The real file type is checked from the file's contents. Saved in PostgreSQL through `lib/storage.ts`. Downloads go through an authenticated endpoint. |
+| CSV import | `csv-parse` | Reads the file with the paper records (Admin only) |
 | Security headers | `helmet` | |
 | Rate limiting | Better Auth's built-in limiter (auth routes) + `express-rate-limit` (other sensitive routes) | |
 | Logging | `pino` + `pino-http` | Structured logs, with no patient data in them |

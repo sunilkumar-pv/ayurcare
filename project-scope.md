@@ -292,7 +292,7 @@ After login, menus and pages are shown according to the user's role.
 2. **Scan their paper records as PDF** and attach them to the patient record.
 3. Register older, inactive patients **when they next visit**, reusing their old ID.
 4. New IDs **continue from the highest imported serial** so there are no clashes.
-5. The **import file format** (JSON, CSV or Excel) is still to be decided (see §15, O-3).
+5. The import file is **CSV** (decided 2026-12-24). It is checked first, and imported completely or not at all.
 
 ---
 
@@ -397,7 +397,7 @@ These are the items deferred in §14.
 
 | # | Item |
 |---|---|
-| O-3 | **Legacy import file format** (JSON, CSV or Excel). Needed before the last step of backend Phase 2. |
+| – | None at the moment. |
 
 ### Decided
 

@@ -24,6 +24,9 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   } else if (err instanceof ZodError) {
     status = 400;
     body = { error: { code: "VALIDATION_ERROR", message: "Invalid request", details: err.issues } };
+  } else if (err?.type === "entity.too.large") {
+    status = 413;
+    body = { error: { code: "TOO_LARGE", message: "The file or request is too large" } };
   } else {
     status = 500;
     req.log?.error({ err }, "Unhandled error");

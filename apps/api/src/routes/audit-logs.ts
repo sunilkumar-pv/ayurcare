@@ -37,9 +37,12 @@ auditLogsRouter.get("/", async (req, res) => {
     }),
     prisma.auditLog.count({ where }),
   ]);
-  const names = await userNames(
-    logs.filter((log) => USER_ENTITIES.includes(log.entity)).map((log) => log.entityId),
-  );
+  const idsOf = (entities: string[]) =>
+    logs.filter((log) => entities.includes(log.entity)).map((log) => log.entityId);
+  const names = new Map([
+    ...(await userNames(idsOf(USER_ENTITIES))),
+    ...(await patientNames(idsOf(["patient"]))),
+  ]);
 
   const body: AuditLogListResponse = {
     data: logs.map((log) => ({
@@ -65,4 +68,13 @@ async function userNames(ids: string[]) {
     select: { id: true, name: true },
   });
   return new Map(users.map((user) => [user.id, user.name]));
+}
+
+async function patientNames(ids: string[]) {
+  const patients = await prisma.patient.findMany({
+    // `deletedAt: undefined` includes deleted patients.
+    where: { id: { in: ids }, deletedAt: undefined },
+    select: { id: true, name: true, patientCode: true },
+  });
+  return new Map(patients.map(({ id, name, patientCode }) => [id, `${name} (${patientCode})`]));
 }

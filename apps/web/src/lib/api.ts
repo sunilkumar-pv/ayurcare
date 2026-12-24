@@ -5,6 +5,7 @@ export class ApiRequestError extends Error {
     public readonly status: number,
     public readonly code: string,
     message: string,
+    public readonly details?: unknown,
   ) {
     super(message);
     this.name = "ApiRequestError";
@@ -23,6 +24,7 @@ async function request<T>(path: string, schema: Schema<T>, init: RequestInit): P
       res.status,
       body?.error?.code ?? "UNKNOWN",
       body?.error?.message ?? "Something went wrong",
+      body?.error?.details,
     );
   }
   return schema.parse(res.status === 204 ? undefined : await res.json());
@@ -49,6 +51,11 @@ function send<T>(method: string, path: string, body: unknown, schema: Schema<T>)
 
 export function apiPost<T>(path: string, body: unknown, schema: Schema<T>) {
   return send("POST", path, body, schema);
+}
+
+export function apiPostCsv<T>(path: string, file: ArrayBuffer, schema: Schema<T>) {
+  const headers = { "content-type": "text/csv" };
+  return request(path, schema, { method: "POST", headers, body: file });
 }
 
 export function apiPatch<T>(path: string, body: unknown, schema: Schema<T>) {

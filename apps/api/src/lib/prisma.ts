@@ -9,20 +9,22 @@ function notDeleted<A extends Where>(args: A): A {
   return { ...args, where: { deletedAt: null, ...args.where } };
 }
 
-// The single shared Prisma client for the whole API. Reads skip soft-deleted users, so Better Auth
-// can't log them in either. Relations loaded with `include` or `select` are not filtered.
+type Read = <A extends Where, R>(params: { args: A; query: (args: A) => R }) => R;
+const read: Read = ({ args, query }) => query(notDeleted(args));
+const skipDeleted = {
+  findFirst: read,
+  findFirstOrThrow: read,
+  findUnique: read,
+  findUniqueOrThrow: read,
+  findMany: read,
+  count: read,
+};
+
+// The single shared Prisma client for the whole API. Reads skip soft-deleted rows, so Better Auth
+// can't log deleted users in either. Relations loaded with `include` or `select` are not filtered.
 export const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: env.DATABASE_URL }),
 }).$extends({
   name: "soft-delete",
-  query: {
-    user: {
-      findFirst: ({ args, query }) => query(notDeleted(args)),
-      findFirstOrThrow: ({ args, query }) => query(notDeleted(args)),
-      findUnique: ({ args, query }) => query(notDeleted(args)),
-      findUniqueOrThrow: ({ args, query }) => query(notDeleted(args)),
-      findMany: ({ args, query }) => query(notDeleted(args)),
-      count: ({ args, query }) => query(notDeleted(args)),
-    },
-  },
+  query: { user: skipDeleted, patient: skipDeleted },
 });

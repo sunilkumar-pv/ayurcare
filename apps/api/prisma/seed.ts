@@ -2,6 +2,7 @@
 import { Role } from "@ayurcare/shared";
 import { env } from "../src/env.ts";
 import { auth, DEFAULT_PASSWORD as password } from "../src/lib/auth.ts";
+import { nextCode } from "../src/lib/id-sequence.ts";
 import { prisma } from "../src/lib/prisma.ts";
 
 if (env.NODE_ENV === "production") {
@@ -50,6 +51,29 @@ await prisma.doctorProfile.upsert({
     yearsOfExperience: 10,
     bio: "Sample profile for development.",
   },
+});
+
+const patientLogin = await prisma.user.findFirstOrThrow({
+  where: { email: "patient@ayurcare.local" },
+});
+await prisma.$transaction(async (tx) => {
+  // `deletedAt: undefined` includes deleted patients, which still hold the login.
+  const where = { userId: patientLogin.id, deletedAt: undefined };
+  if (await tx.patient.findFirst({ where })) return;
+  await tx.patient.create({
+    data: {
+      patientCode: await nextCode(tx, "PATIENT"),
+      name: "Sample Patient",
+      dateOfBirth: new Date("1985-06-15"),
+      gender: "FEMALE",
+      phone: "9000000001",
+      email: "patient@ayurcare.local",
+      address: "Sample address",
+      consentGiven: true,
+      consentAt: new Date(),
+      userId: patientLogin.id,
+    },
+  });
 });
 
 await prisma.$disconnect();
