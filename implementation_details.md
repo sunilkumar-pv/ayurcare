@@ -480,10 +480,10 @@ All endpoints are for **Admin and Doctor** unless stated otherwise.
 
 | # | Status | Decision |
 |---|---|---|
-| A-1 | ✅ Confirmed | Admin creates only **Doctor and Staff** users. Admin users are not created through the app; there is only the seeded admin. |
+| A-1 | ✅ Confirmed | Admin creates only **Doctor and Staff** users. Admin users are not created through the app; there is only the seeded admin. | 
 | A-2 | ✅ Confirmed | **Any doctor** can edit any visit or prescription (small hospital); the audit log records who changed what. |
 | A-3 | ✅ Confirmed | A patient can have **only one active treatment at a time** (see §6.4). |
 | A-4 | ✅ Confirmed | Appointments can be booked up to **60 days** ahead. |
 | A-5 | ✅ Confirmed | Dashboard appointment counts **exclude cancelled** appointments. |
 | A-6 | ⏳ Open | **Legacy import file format** (JSON, CSV or Excel) is undecided. It must be decided before the import endpoint is built (last step of Phase 2). |
-| A-7 | ✅ Confirmed | Staff see only **basic patient details** (name, code, contact details); clinical data is hidden from them. Staff **can book, reschedule and cancel appointments**. |
+| A-7 | ✅ Confirmed | Staff see only **basic patient details** (name, code, contact details); clinical data is hidden from them. Staff **can book, reschedule and cancel appointments**.. |
