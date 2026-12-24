@@ -11,11 +11,11 @@
 ## 1. Build Order
 
 ```
-MVP Backend (Phases 0–5)  →  MVP Frontend (Phases F1–F7)  →  Release 2 (backend + frontend)
+MVP Phases 0–5 (each with its API and its screens)  →  Release 2
 ```
 
-- The **backend is completed and reviewed module by module** before any frontend work starts.
-- Each backend module is reviewed through **Swagger UI** (`/api/docs`) and its Playwright API tests.
+- **Each phase delivers its API and its screens together** (decided 2026-12-24). The screens listed in §9 are built with the matching backend phase.
+- Each step is reviewed in the browser, backed by its API tests.
 
 ---
 
@@ -175,7 +175,7 @@ As described in Tech-Stack.md §3:
 | `PATCH /api/v1/users/:id/role` | Admin | Change role between Doctor and Staff; revokes sessions |
 | `POST /api/v1/users/:id/deactivate` | Admin | Ban the user and revoke all sessions |
 | `POST /api/v1/users/:id/activate` | Admin | Unban the user |
-| `POST /api/v1/users/:id/reset-password` | Admin | Reset to the default password, set `mustChangePassword`, revoke sessions |
+| `POST /api/v1/users/:id/reset-password` | Admin | Reset to the default password, set `mustChangePassword`, revoke sessions (blocked for `isSystem`) |
 | `DELETE /api/v1/users/:id` | Admin | Soft delete + ban (blocked for `isSystem`) |
 | `GET /api/v1/users/:id/sessions` | Admin | Active sessions |
 | `DELETE /api/v1/users/:id/sessions` | Admin | Force logout |

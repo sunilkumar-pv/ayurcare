@@ -67,7 +67,7 @@ Roles are an enum: `ADMIN`, `DOCTOR`, `STAFF`, `PATIENT`. Each user has exactly 
 - **Any doctor** can edit any visit or prescription. The audit log records who changed what.
 - **Staff** see only basic patient details (name, code, contact). Clinical data is hidden from them. Staff **can book, reschedule and cancel appointments**.
 - The seeded Admin account (`isSystem = true`) **can never be deleted or deactivated**.
-- Users are never deleted. Admin deactivates them instead (`banned = true` in Better Auth).
+- Admin can **deactivate** a user (`banned = true` in Better Auth) or **soft-delete** them. A deleted user is hidden and can't log in, but the row is kept, and the email can be used again.
 
 ---
 

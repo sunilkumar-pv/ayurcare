@@ -10,7 +10,11 @@ import { prisma } from "./prisma.ts";
 export const DEFAULT_PASSWORD = "123456";
 
 // Adds role and ban fields. New users get the least-privileged role unless one is given.
-const adminPlugin = admin({ defaultRole: Role.PATIENT, adminRoles: [Role.ADMIN] });
+const adminPlugin = admin({
+  defaultRole: Role.PATIENT,
+  adminRoles: [Role.ADMIN],
+  bannedUserMessage: "This account is deactivated. Please contact the administrator.",
+});
 
 const beforeHook = createAuthMiddleware(async (ctx) => {
   if (ctx.path !== "/change-password") return;

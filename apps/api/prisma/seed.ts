@@ -10,10 +10,10 @@ if (env.NODE_ENV === "production") {
 }
 
 const users = [
-  { name: "Admin", email: "admin@ayurcare.local", role: Role.ADMIN },
-  { name: "Doctor", email: "doctor@ayurcare.local", role: Role.DOCTOR },
-  { name: "Staff", email: "staff@ayurcare.local", role: Role.STAFF },
-  { name: "Patient", email: "patient@ayurcare.local", role: Role.PATIENT },
+  { name: "Admin", email: "admin@ayurcare.local", role: Role.ADMIN, isSystem: true },
+  { name: "Doctor", email: "doctor@ayurcare.local", role: Role.DOCTOR, isSystem: false },
+  { name: "Staff", email: "staff@ayurcare.local", role: Role.STAFF, isSystem: false },
+  { name: "Patient", email: "patient@ayurcare.local", role: Role.PATIENT, isSystem: false },
 ];
 
 // Public sign-up is disabled, so write each user and its credential account directly.
@@ -25,7 +25,7 @@ for (const user of users) {
   // Seed users may keep the default password. Real users must change it at first login.
   await prisma.user.upsert({
     where: { email: user.email },
-    update: { role: user.role, mustChangePassword: false },
+    update: { role: user.role, isSystem: user.isSystem, mustChangePassword: false },
     create: {
       ...user,
       id,

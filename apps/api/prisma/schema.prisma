@@ -2,8 +2,9 @@
 // The connection URL lives in prisma7.config.ts (DATABASE_URL), not here.
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  previewFeatures = ["partialIndexes"]
 }
 
 datasource db {
@@ -28,7 +29,18 @@ model User {
 
   mustChangePassword Boolean @default(false)
 
-  @@unique([email])
+  // Our own fields. Better Auth doesn't know them, so it never sends them to the browser.
+  phone     String?
+  /// The seeded admin: can't be deactivated, deleted or given another role.
+  isSystem  Boolean   @default(false)
+  branchId  String?   @db.Uuid
+  createdBy String?   @db.Uuid
+  updatedBy String?   @db.Uuid
+  deletedAt DateTime?
+  deletedBy String?   @db.Uuid
+
+  // A deleted user's email can be used again.
+  @@unique([email], where: { deletedAt: null })
   @@map("user")
 }
 

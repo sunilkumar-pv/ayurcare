@@ -7,6 +7,7 @@ import { env } from "./env.ts";
 import { auth } from "./lib/auth.ts";
 import { logger } from "./lib/logger.ts";
 import { errorHandler, notFound } from "./middleware/error.ts";
+import { originCheck } from "./middleware/origin.ts";
 import { healthRouter } from "./routes/health.ts";
 import { meRouter } from "./routes/me.ts";
 import { usersRouter } from "./routes/users.ts";
@@ -22,6 +23,7 @@ export function createApp() {
   app.use(express.json({ limit: "1mb" }));
 
   const api = express.Router();
+  api.use(originCheck);
   api.use("/health", healthRouter);
   api.use("/me", meRouter);
   api.use("/users", usersRouter);

@@ -56,17 +56,41 @@ export const userListItemSchema = z.object({
   email: z.email(),
   /** null when the account has no valid role, so it can't use the app. */
   role: roleSchema.nullable(),
+  phone: z.string().nullable(),
   active: z.boolean(),
+  /** The seeded admin: can't be deactivated, deleted, reset or given another role. */
+  isSystem: z.boolean(),
 });
 export type UserListItem = z.infer<typeof userListItemSchema>;
 
-/** Admins can't be created: the seeded admin is the only one (project-scope §3.1). */
-export const createUserSchema = z.object({
+export const userListQuerySchema = paginationQuerySchema.extend({
+  role: roleSchema.optional(),
+  status: z.enum(["active", "deactivated"]).optional(),
+  /** Part of a name or email. */
+  q: z.string().trim().max(100).optional(),
+});
+
+/** No new admins (project-scope §3.1). Patient logins are created from a patient's record. */
+export const updateUserRoleSchema = z.object({
+  role: z.enum([Role.DOCTOR, Role.STAFF], "Choose a role"),
+});
+
+const userDetailsSchema = z.object({
   name: z.string().trim().min(1, "Enter a name").max(100, "Use at most 100 characters"),
   email: z.email("Enter a valid email address"),
-  role: z.enum([Role.DOCTOR, Role.STAFF, Role.PATIENT], "Choose a role"),
+  /** An empty string means no phone number. */
+  phone: z
+    .string()
+    .trim()
+    .regex(/^(\+?\d[\d -]{5,18}\d)?$/, "Enter a valid phone number")
+    .optional(),
 });
+
+export const createUserSchema = userDetailsSchema.extend(updateUserRoleSchema.shape);
 export type CreateUserInput = z.infer<typeof createUserSchema>;
+
+export const updateUserSchema = userDetailsSchema.partial();
+export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 
 export const userResponseSchema = z.object({ data: userListItemSchema });
 export type UserResponse = z.infer<typeof userResponseSchema>;
