@@ -1,39 +1,18 @@
-import { useEffect, useState } from "react";
-import { healthResponseSchema, type HealthResponse } from "@ayurcare/shared";
-
-type State =
-  | { kind: "loading" }
-  | { kind: "ok"; data: HealthResponse }
-  | { kind: "error"; message: string };
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { AppLayout } from "./components/AppLayout.tsx";
+import { HomePage } from "./pages/HomePage.tsx";
+import { LoginPage } from "./pages/LoginPage.tsx";
 
 export function App() {
-  const [state, setState] = useState<State>({ kind: "loading" });
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/v1/health", { signal: controller.signal })
-      .then(async (res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        setState({ kind: "ok", data: healthResponseSchema.parse(await res.json()) });
-      })
-      .catch((err: unknown) => {
-        if (controller.signal.aborted) return;
-        setState({ kind: "error", message: err instanceof Error ? err.message : String(err) });
-      });
-    return () => controller.abort();
-  }, []);
-
   return (
-    <main className="min-h-screen grid place-items-center bg-stone-50 text-stone-800">
-      <div className="rounded-xl border border-stone-200 bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-semibold text-emerald-800">AyurCare</h1>
-        <p className="mt-2 text-sm text-stone-600">
-          API status:{" "}
-          {state.kind === "loading" && <span>checking…</span>}
-          {state.kind === "ok" && <span className="font-medium text-emerald-700">{state.data.status}</span>}
-          {state.kind === "error" && <span className="font-medium text-red-700">unreachable ({state.message})</span>}
-        </p>
-      </div>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route element={<AppLayout />}>
+          <Route index element={<HomePage />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
   );
 }

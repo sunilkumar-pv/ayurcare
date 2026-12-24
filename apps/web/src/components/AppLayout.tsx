@@ -1,0 +1,73 @@
+import { useState } from "react";
+import { Navigate, Outlet } from "react-router";
+import { authClient } from "../lib/auth-client.ts";
+
+/** Layout for logged-in pages. Sends everyone else to the login page. */
+export function AppLayout() {
+  const { data: session, isPending, error, refetch } = authClient.useSession();
+
+  if (!session) {
+    if (isPending) return <p className="p-8 text-center text-sm text-stone-600">Loading…</p>;
+    if (error && error.status !== 401) {
+      return (
+        <div role="alert" className="p-8 text-center text-sm text-stone-700">
+          <p>Unable to reach the server.</p>
+          <button type="button" onClick={() => void refetch()} className="mt-2 font-medium text-emerald-800 underline">
+            Try again
+          </button>
+        </div>
+      );
+    }
+    return <Navigate to="/login" replace />;
+  }
+
+  return (
+    <div className="min-h-screen bg-stone-50 text-stone-800">
+      <header className="border-b border-stone-200 bg-white">
+        <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+          <span className="text-lg font-semibold text-emerald-800">AyurCare</span>
+          <div className="flex min-w-0 items-center gap-4">
+            <span className="truncate text-sm font-medium">{session.user.name}</span>
+            <SignOutButton />
+          </div>
+        </nav>
+      </header>
+      <main className="mx-auto max-w-6xl px-4 py-8">
+        <Outlet />
+      </main>
+    </div>
+  );
+}
+
+function SignOutButton() {
+  const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
+
+  async function signOut() {
+    setState("busy");
+    try {
+      const { error } = await authClient.signOut();
+      // On success the session becomes null and AppLayout redirects to the login page.
+      if (error) setState("failed");
+    } catch {
+      setState("failed");
+    }
+  }
+
+  return (
+    <>
+      {state === "failed" && (
+        <span role="alert" className="text-sm text-red-700">
+          Sign-out failed
+        </span>
+      )}
+      <button
+        type="button"
+        onClick={() => void signOut()}
+        disabled={state === "busy"}
+        className="shrink-0 rounded-md border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-100 disabled:opacity-60"
+      >
+        Sign out
+      </button>
+    </>
+  );
+}
