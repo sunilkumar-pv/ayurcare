@@ -1,0 +1,68 @@
+import { Router } from "express";
+import {
+  type AuditLogListResponse,
+  auditChangesSchema,
+  auditLogListQuerySchema,
+  Role,
+} from "@ayurcare/shared";
+import { prisma } from "../lib/prisma.ts";
+import { requireAuth, requirePasswordChanged, requireRole } from "../middleware/auth.ts";
+
+export const auditLogsRouter = Router();
+
+auditLogsRouter.use(requireAuth, requirePasswordChanged, requireRole(Role.ADMIN));
+
+/** Entries of these entities have a user's id as their entityId. */
+const USER_ENTITIES = ["user", "doctor_profile"];
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Midnight in India (UTC+5:30, no daylight saving) at the start of a YYYY-MM-DD date. */
+const startOfDay = (date: string) => new Date(`${date}T00:00:00+05:30`);
+
+auditLogsRouter.get("/", async (req, res) => {
+  const { page, pageSize, from, to, ...filters } = auditLogListQuerySchema.parse(req.query);
+  const where = {
+    ...filters,
+    createdAt: {
+      gte: from && startOfDay(from),
+      lt: to && new Date(startOfDay(to).getTime() + DAY_MS),
+    },
+  };
+  const [logs, total] = await prisma.$transaction([
+    prisma.auditLog.findMany({
+      where,
+      include: { user: { select: { id: true, name: true, email: true } } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+    prisma.auditLog.count({ where }),
+  ]);
+  const names = await userNames(
+    logs.filter((log) => USER_ENTITIES.includes(log.entity)).map((log) => log.entityId),
+  );
+
+  const body: AuditLogListResponse = {
+    data: logs.map((log) => ({
+      id: log.id,
+      createdAt: log.createdAt.toISOString(),
+      user: log.user,
+      action: log.action,
+      entity: log.entity,
+      entityId: log.entityId,
+      entityName: names.get(log.entityId) ?? null,
+      changes: auditChangesSchema.nullable().parse(log.changes),
+      ipAddress: log.ipAddress,
+    })),
+    meta: { page, pageSize, total },
+  };
+  res.json(body);
+});
+
+async function userNames(ids: string[]) {
+  const users = await prisma.user.findMany({
+    // `deletedAt: undefined` includes deleted users.
+    where: { id: { in: ids }, deletedAt: undefined },
+    select: { id: true, name: true },
+  });
+  return new Map(users.map((user) => [user.id, user.name]));
+}

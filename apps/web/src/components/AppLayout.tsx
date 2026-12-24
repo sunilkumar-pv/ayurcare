@@ -46,10 +46,20 @@ export function AppLayout() {
                 Home
               </NavLink>
             )}
-            {!mustChangePassword && session.user.role === Role.ADMIN && (
-              <NavLink to="/users" className={navLinkClass}>
-                Users
+            {!mustChangePassword && session.user.role !== Role.PATIENT && (
+              <NavLink to="/doctors" className={navLinkClass}>
+                Doctors
               </NavLink>
+            )}
+            {!mustChangePassword && session.user.role === Role.ADMIN && (
+              <>
+                <NavLink to="/users" className={navLinkClass}>
+                  Users
+                </NavLink>
+                <NavLink to="/audit-log" className={navLinkClass}>
+                  Audit log
+                </NavLink>
+              </>
             )}
           </div>
           <div className="flex min-w-0 items-center gap-4">

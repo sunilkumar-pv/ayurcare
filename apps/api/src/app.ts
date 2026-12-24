@@ -6,8 +6,11 @@ import { pinoHttp } from "pino-http";
 import { env } from "./env.ts";
 import { auth } from "./lib/auth.ts";
 import { logger } from "./lib/logger.ts";
+import { setClientIp } from "./middleware/client-ip.ts";
 import { errorHandler, notFound } from "./middleware/error.ts";
 import { originCheck } from "./middleware/origin.ts";
+import { auditLogsRouter } from "./routes/audit-logs.ts";
+import { doctorsRouter } from "./routes/doctors.ts";
 import { healthRouter } from "./routes/health.ts";
 import { meRouter } from "./routes/me.ts";
 import { usersRouter } from "./routes/users.ts";
@@ -16,8 +19,13 @@ export function createApp() {
   const app = express();
 
   app.disable("x-powered-by");
+  // In production the client's address comes from Caddy, which runs on a private address.
+  if (env.NODE_ENV === "production") {
+    app.set("trust proxy", ["loopback", "linklocal", "uniquelocal"]);
+  }
   app.use(helmet());
   app.use(pinoHttp({ logger }));
+  app.use(setClientIp);
   // Must come before express.json(): Better Auth reads the raw request body itself.
   app.all("/api/auth/*splat", toNodeHandler(auth));
   app.use(express.json({ limit: "1mb" }));
@@ -27,6 +35,8 @@ export function createApp() {
   api.use("/health", healthRouter);
   api.use("/me", meRouter);
   api.use("/users", usersRouter);
+  api.use("/doctors", doctorsRouter);
+  api.use("/audit-logs", auditLogsRouter);
   app.use("/api/v1", api);
 
   // Unknown API routes get the standard JSON 404.

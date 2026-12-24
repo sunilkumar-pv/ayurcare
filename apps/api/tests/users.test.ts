@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { type ApiError, Role, userListResponseSchema, userResponseSchema } from "@ayurcare/shared";
+import { type ApiError, Role, userListResponseSchema, userResponseSchema, userSessionsResponseSchema } from "@ayurcare/shared";
 import { createApp } from "../src/app.ts";
 import { env } from "../src/env.ts";
 import { auth } from "../src/lib/auth.ts";
@@ -255,6 +255,40 @@ describe("managing a user", () => {
     await expectError(await call("POST", "/reset-password"), 409, "SYSTEM_USER");
     await expectError(await call("PATCH", "/role", { role: Role.STAFF }), 409, "SYSTEM_USER");
     expect(await status()).toBe(200);
+  });
+
+  test("lists active sessions without their tokens, and ends them all", async () => {
+    const status = await startSession();
+    await startSession();
+    const list = async () => {
+      const res = await call("GET", "/sessions");
+      expect(res.status).toBe(200);
+      return userSessionsResponseSchema.strict().parse(await res.json()).data;
+    };
+    const sessions = await list();
+    expect(sessions).toHaveLength(2);
+    expect(["127.0.0.1", "::1"]).toContain(sessions[0]?.ipAddress ?? "none");
+    const raw = await (await call("GET", "/sessions")).text();
+    const rows = await prisma.session.findMany({ where: { userId: id } });
+    for (const { token } of rows) expect(raw).not.toContain(token);
+
+    // Older than the 12-hour maximum, so no longer active.
+    await prisma.session.update({
+      where: { id: rows[0]!.id },
+      data: { createdAt: new Date(Date.now() - 13 * 3_600_000) },
+    });
+    expect(await list()).toHaveLength(1);
+
+    expect((await call("DELETE", "/sessions")).status).toBe(204);
+    expect(await status()).toBe(401);
+    expect(await list()).toEqual([]);
+    const logged = await prisma.auditLog.findMany({ where: { entityId: id, action: "UPDATE" } });
+    expect(logged.map((log) => log.changes)).toEqual([{ after: { sessions: "ended" } }]);
+    expect((await signIn(userEmail, "123456")).status).toBe(200);
+
+    await prisma.user.update({ where, data: { role: Role.STAFF } });
+    await expectError(await call("GET", "/sessions"), 403, "FORBIDDEN");
+    await expectError(await call("DELETE", "/sessions"), 403, "FORBIDDEN");
   });
 
   test("filters the list by search text, role and status", async () => {

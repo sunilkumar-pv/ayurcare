@@ -83,7 +83,7 @@ MVP Phases 0–5 (each with its API and its screens)  →  Release 2
    - Configure Prisma with PostgreSQL.
    - Create a single shared Prisma client.
    - **Soft-delete extension:** reads and lists skip rows with `deletedAt` set; `delete` becomes an update that sets `deletedAt` and `deletedBy`.
-   - **Audit context:** `AsyncLocalStorage` holds the current user, so `createdBy` and `updatedBy` are filled in automatically.
+   - **Audit:** routes set `createdBy` / `updatedBy` and call `writeAudit(tx, …)` in the same transaction as the change, so neither is saved without the other.
    - Hand-written SQL migration to enable `pg_trgm`.
 7. **Express app**
    - **Middleware, in this order:**
@@ -147,16 +147,16 @@ As described in Tech-Stack.md §3:
 | Hook | Does |
 |---|---|
 | `before` on `/change-password` | Rejects a new password with fewer than 8 characters or without both letters and numbers |
-| `after` on `/change-password` | Sets `mustChangePassword = false` |
+| `after` on `/change-password` | Sets `mustChangePassword = false` and writes an `UPDATE` entry to the audit log |
 | `before` on the admin plugin's ban / remove / set-role | Rejects the request if the target has `isSystem = true` |
 | `databaseHooks.session.create.after` | Writes a `LOGIN` entry to the audit log |
-| `after` on `/sign-out` | Writes a `LOGOUT` entry to the audit log |
+| `databaseHooks.session.delete.after` | Writes a `LOGOUT` entry to the audit log (only for `/sign-out`) |
 
 ### 4.3 Middleware
 
 | Middleware | Does |
 |---|---|
-| `requireAuth` | Gets the session. Returns 401 if the session is missing or expired, the user is banned or soft-deleted, or the session is older than `SESSION_MAX_HOURS`. Sets `req.user` and the audit context. |
+| `requireAuth` | Gets the session. Returns 401 if the session is missing or expired, the user is banned or soft-deleted, or the session is older than `SESSION_MAX_HOURS`. Sets `req.user`. |
 | `requireRole(...roles)` | Returns 403 if the user's role is not allowed |
 | `requirePasswordChanged` | Returns 403 `PASSWORD_CHANGE_REQUIRED` when `mustChangePassword` is true (change-password, logout and `/me` are exempt) |
 
@@ -178,8 +178,8 @@ As described in Tech-Stack.md §3:
 | `POST /api/v1/users/:id/reset-password` | Admin | Reset to the default password, set `mustChangePassword`, revoke sessions (blocked for `isSystem`) |
 | `DELETE /api/v1/users/:id` | Admin | Soft delete + ban (blocked for `isSystem`) |
 | `GET /api/v1/users/:id/sessions` | Admin | Active sessions |
-| `DELETE /api/v1/users/:id/sessions` | Admin | Force logout |
-| `GET /api/v1/doctors` | Logged in | List doctors with their profiles |
+| `DELETE /api/v1/users/:id/sessions` | Admin | Force logout (all sessions; written to the audit log) |
+| `GET /api/v1/doctors` | Logged in | List active doctors with their profiles, without email or phone; paginated |
 | `PUT /api/v1/doctors/:userId/profile` | Admin | Create or update a doctor's profile |
 | `GET /api/v1/audit-logs` | Admin | Filter by `userId`, `entity`, `entityId`, `action`, date range; paginated |
 

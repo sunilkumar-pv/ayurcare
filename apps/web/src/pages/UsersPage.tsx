@@ -1,17 +1,20 @@
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { Role, type UserListItem, userListResponseSchema, userResponseSchema } from "@ayurcare/shared";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
+import { LoadError } from "../components/LoadError.tsx";
+import { Pager } from "../components/Pager.tsx";
+import { SessionsDialog } from "../components/SessionsDialog.tsx";
 import { UserDialog } from "../components/UserDialog.tsx";
-import { ApiRequestError, apiDelete, apiGet, apiPost } from "../lib/api.ts";
+import { apiDelete, apiGet, apiPost } from "../lib/api.ts";
 
 const PAGE_SIZE = 20;
-const pagerClass =
-  "rounded-md border border-stone-300 bg-white px-3 py-1.5 font-medium hover:bg-stone-100 disabled:opacity-60";
 const filterClass = "rounded-md border border-stone-300 bg-white px-3 py-2 text-sm";
 
 type Action = "deactivate" | "activate" | "reset-password" | "delete";
-type OpenDialog = { type: "add" } | { type: "edit" | Action; user: UserListItem };
+type RowDialog = "edit" | "sessions" | Action;
+type OpenDialog = { type: "add" } | { type: RowDialog; user: UserListItem };
 
 /** Texts of the confirmation dialogs, and the message shown afterwards. */
 const actions: Record<Action, { title: string; label: string; text: string; done: string }> = {
@@ -105,6 +108,15 @@ export function UsersPage() {
           user={user}
           onClose={onClose}
           onSaved={(saved) => finish(`Saved ${saved.name}.`)}
+        />
+      );
+    }
+    if (type === "sessions") {
+      return (
+        <SessionsDialog
+          user={user}
+          onClose={onClose}
+          onEnded={() => finish(`Signed ${user.name} out everywhere.`)}
         />
       );
     }
@@ -214,9 +226,9 @@ export function UsersPage() {
             </table>
           </div>
           <Pager
+            meta={data.meta}
             page={page}
-            pageCount={Math.max(1, Math.ceil(data.meta.total / PAGE_SIZE))}
-            total={data.meta.total}
+            noun={["user", "users"]}
             busy={isPlaceholderData}
             onChange={setPage}
           />
@@ -228,13 +240,13 @@ export function UsersPage() {
 
 function RowActions(props: { user: UserListItem; onOpen: (dialog: OpenDialog) => void }) {
   const { user, onOpen } = props;
-  const types: ("edit" | Action)[] = user.isSystem
-    ? ["edit"]
-    : ["edit", "reset-password", user.active ? "deactivate" : "activate", "delete"];
+  const types: RowDialog[] = user.isSystem
+    ? ["edit", "sessions"]
+    : ["edit", "sessions", "reset-password", user.active ? "deactivate" : "activate", "delete"];
   return (
     <div className="flex gap-3 whitespace-nowrap">
       {types.map((type) => {
-        const label = type === "edit" ? "Edit" : actions[type].label;
+        const label = type === "edit" ? "Edit" : type === "sessions" ? "Sessions" : actions[type].label;
         return (
           <button
             key={type}
@@ -247,57 +259,13 @@ function RowActions(props: { user: UserListItem; onOpen: (dialog: OpenDialog) =>
           </button>
         );
       })}
+      <Link
+        to={`/audit-log?userId=${user.id}`}
+        aria-label={`Activity: ${user.name}`}
+        className="font-medium text-emerald-800 hover:underline"
+      >
+        Activity
+      </Link>
     </div>
-  );
-}
-
-function Pager(props: {
-  page: number;
-  pageCount: number;
-  total: number;
-  busy: boolean;
-  onChange: (page: number) => void;
-}) {
-  const { page, pageCount, total, busy, onChange } = props;
-  return (
-    <div className="mt-4 flex items-center justify-between text-sm text-stone-600">
-      <span>
-        {total} {total === 1 ? "user" : "users"}
-      </span>
-      {(pageCount > 1 || page > 1) && (
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            className={pagerClass}
-            disabled={busy || page <= 1}
-            onClick={() => onChange(page - 1)}
-          >
-            Previous
-          </button>
-          <span>
-            Page {page} of {pageCount}
-          </span>
-          <button
-            type="button"
-            className={pagerClass}
-            disabled={busy || page >= pageCount}
-            onClick={() => onChange(page + 1)}
-          >
-            Next
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function LoadError({ error, onRetry }: { error: Error; onRetry: () => void }) {
-  return (
-    <p role="alert" className="mt-6 text-sm text-red-700">
-      {error instanceof ApiRequestError ? error.message : "Unable to load users."}{" "}
-      <button type="button" onClick={onRetry} className="font-medium text-emerald-800 underline">
-        Try again
-      </button>
-    </p>
   );
 }

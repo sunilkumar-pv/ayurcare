@@ -55,6 +55,10 @@ export function apiPatch<T>(path: string, body: unknown, schema: Schema<T>) {
   return send("PATCH", path, body, schema);
 }
 
+export function apiPut<T>(path: string, body: unknown, schema: Schema<T>) {
+  return send("PUT", path, body, schema);
+}
+
 export async function apiDelete(path: string): Promise<void> {
   await request(path, { parse: () => undefined }, { method: "DELETE" });
 }

@@ -67,6 +67,7 @@ For the test database, prefix the command with `NODE_ENV=test` (for example `NOD
   - Type-only imports use `import type`, because `verbatimModuleSyntax` is on.
   - Indexed access may be `undefined`, because `noUncheckedIndexedAccess` is on.
 - Formatting: 2 spaces, LF, UTF-8 (`.editorconfig`). No ESLint or Prettier yet.
+- Every change to a record writes to the audit log: call `writeAudit(tx, …)` (`lib/audit.ts`) in the same transaction. Never put passwords in it.
 - Never log patient data.
 
 ## Database

@@ -36,4 +36,20 @@ for (const user of users) {
   console.log(`${user.email} (${user.role}) is ready`);
 }
 
+const { id: userId } = await prisma.user.findFirstOrThrow({
+  where: { email: "doctor@ayurcare.local" },
+});
+await prisma.doctorProfile.upsert({
+  where: { userId },
+  update: {},
+  create: {
+    userId,
+    qualification: "BAMS, MD (Ayurveda)",
+    specialization: "Panchakarma",
+    registrationNo: "SAMPLE-0001",
+    yearsOfExperience: 10,
+    bio: "Sample profile for development.",
+  },
+});
+
 await prisma.$disconnect();

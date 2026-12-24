@@ -1,6 +1,8 @@
 import { APIError } from "better-auth/api";
 import { type Request, Router } from "express";
 import {
+  AuditAction,
+  type AuditChanges,
   createUserSchema,
   Role,
   roleSchema,
@@ -8,15 +10,23 @@ import {
   updateUserSchema,
   type UserListItem,
   userListQuerySchema,
+  type UserSessionsResponse,
   type UserListResponse,
   type UserResponse,
 } from "@ayurcare/shared";
 import { z } from "zod";
 import { Prisma } from "../generated/prisma/client.ts";
+import { changedFields, writeAudit } from "../lib/audit.ts";
 import { auth, DEFAULT_PASSWORD } from "../lib/auth.ts";
 import { AppError } from "../lib/errors.ts";
 import { prisma } from "../lib/prisma.ts";
-import { requireAuth, requirePasswordChanged, requireRole } from "../middleware/auth.ts";
+import {
+  requireAuth,
+  requirePasswordChanged,
+  requireRole,
+  SESSION_MAX_MS,
+} from "../middleware/auth.ts";
+import { clientIp } from "../middleware/client-ip.ts";
 
 export const usersRouter = Router();
 
@@ -32,10 +42,13 @@ const userSelect = {
   isSystem: true,
 } as const;
 
+type UserRow = Prisma.UserGetPayload<{ select: typeof userSelect }>;
+
 const paramsSchema = z.object({ id: z.uuid() });
+const notFound = () => new AppError(404, "NOT_FOUND", "User not found");
 const emailTaken = () => new AppError(409, "EMAIL_TAKEN", "A user with this email already exists");
 
-function toListItem(user: Prisma.UserGetPayload<{ select: typeof userSelect }>): UserListItem {
+function toListItem(user: UserRow): UserListItem {
   return {
     id: user.id,
     name: user.name,
@@ -93,37 +106,39 @@ usersRouter.post("/", async (req, res) => {
   }
 
   // Better Auth doesn't know these fields, so they are set separately.
-  const user = await prisma.user.update({
-    where: { id },
-    data: { phone: phone || null, createdBy: req.user!.id },
-    select: userSelect,
+  const user = await prisma.$transaction(async (tx) => {
+    const saved = await tx.user.update({
+      where: { id },
+      data: { phone: phone || null, createdBy: req.user!.id },
+      select: userSelect,
+    });
+    const after = auditFields(saved);
+    await writeAudit(tx, { ...auditEntry(req, id), action: AuditAction.CREATE, changes: { after } });
+    return saved;
   });
   const body: UserResponse = { data: toListItem(user) };
   res.status(201).json(body);
 });
 
 usersRouter.get("/:id", async (req, res) => {
-  const body: UserResponse = { data: toListItem(await findTarget(req)) };
+  const { id } = paramsSchema.parse(req.params);
+  const user = await prisma.user.findUnique({ where: { id }, select: userSelect });
+  if (!user) throw notFound();
+  const body: UserResponse = { data: toListItem(user) };
   res.json(body);
 });
 
 usersRouter.patch("/:id", async (req, res) => {
   const input = updateUserSchema.parse(req.body);
-  const target = await findTarget(req);
   const email = input.email?.toLowerCase(); // Better Auth looks emails up in lower case
   try {
-    const user = await prisma.user.update({
-      where: { id: target.id },
-      data: {
-        name: input.name,
-        email,
-        emailVerified: email && email !== target.email ? false : undefined,
-        phone: input.phone === undefined ? undefined : input.phone || null,
-        updatedBy: req.user!.id,
-      },
-      select: userSelect,
-    });
-    const body: UserResponse = { data: toListItem(user) };
+    const data = await changeUser(req, {}, (target) => ({
+      name: input.name,
+      email,
+      emailVerified: email && email !== target.email ? false : undefined,
+      phone: input.phone === undefined ? undefined : input.phone || null,
+    }));
+    const body: UserResponse = { data };
     res.json(body);
   } catch (err) {
     if (isEmailTaken(err)) throw emailTaken();
@@ -133,81 +148,141 @@ usersRouter.patch("/:id", async (req, res) => {
 
 usersRouter.patch("/:id/role", async (req, res) => {
   const { role } = updateUserRoleSchema.parse(req.body);
-  const target = await findUnprotectedTarget(req);
-  if (target.role === Role.PATIENT) {
-    throw new AppError(409, "PATIENT_ROLE", "A patient login can't be changed to another role");
-  }
-  const body: UserResponse = { data: await updateAndLogOut(req, target.id, { role }) };
+  const data = await changeUser(req, { restricted: true }, (target) => {
+    if (target.role === Role.PATIENT) {
+      throw new AppError(409, "PATIENT_ROLE", "A patient login can't be changed to another role");
+    }
+    return { role };
+  });
+  const body: UserResponse = { data };
   res.json(body);
 });
 
 usersRouter.post("/:id/deactivate", async (req, res) => {
-  const { id } = await findUnprotectedTarget(req);
-  const data = { banned: true, banReason: null, banExpires: null };
-  const body: UserResponse = { data: await updateAndLogOut(req, id, data) };
+  const data = await changeUser(req, { restricted: true }, () => ({
+    banned: true,
+    banReason: null,
+    banExpires: null,
+  }));
+  const body: UserResponse = { data };
   res.json(body);
 });
 
 usersRouter.post("/:id/activate", async (req, res) => {
-  const { id } = await findTarget(req);
-  const user = await prisma.user.update({
-    where: { id },
-    data: { banned: false, banReason: null, banExpires: null, updatedBy: req.user!.id },
-    select: userSelect,
-  });
-  const body: UserResponse = { data: toListItem(user) };
+  const data = await changeUser(req, {}, () => ({
+    banned: false,
+    banReason: null,
+    banExpires: null,
+  }));
+  const body: UserResponse = { data };
   res.json(body);
 });
 
 usersRouter.post("/:id/reset-password", async (req, res) => {
-  // The system admin is protected: resetting it would leave the only admin on a well-known password.
-  const { id } = await findUnprotectedTarget(req);
+  // Restricted: resetting the system admin would leave the only admin on a well-known password.
   const password = await (await auth.$context).password.hash(DEFAULT_PASSWORD);
-  const user = await updateAndLogOut(req, id, {
+  const changes = { after: { password: "reset to default" } };
+  const data = await changeUser(req, { restricted: true, changes }, () => ({
     mustChangePassword: true,
     accounts: { updateMany: { where: { providerId: "credential" }, data: { password } } },
-  });
-  const body: UserResponse = { data: user };
+  }));
+  const body: UserResponse = { data };
   res.json(body);
 });
 
 usersRouter.delete("/:id", async (req, res) => {
-  const { id } = await findUnprotectedTarget(req);
-  await updateAndLogOut(req, id, {
+  await changeUser(req, { restricted: true, action: AuditAction.DELETE }, () => ({
     banned: true,
     banExpires: null,
     deletedAt: new Date(),
     deletedBy: req.user!.id,
+  }));
+  res.status(204).end();
+});
+
+usersRouter.get("/:id/sessions", async (req, res) => {
+  const { id } = paramsSchema.parse(req.params);
+  if (!(await prisma.user.findUnique({ where: { id }, select: { id: true } }))) throw notFound();
+  const sessions = await prisma.session.findMany({
+    where: {
+      userId: id,
+      expiresAt: { gt: new Date() },
+      createdAt: { gt: new Date(Date.now() - SESSION_MAX_MS) },
+    },
+    // Never select the token: it would let the reader act as this user.
+    select: { id: true, createdAt: true, updatedAt: true, ipAddress: true, userAgent: true },
+    orderBy: { updatedAt: "desc" },
+  });
+  const body: UserSessionsResponse = {
+    data: sessions.map(({ createdAt, updatedAt, ...session }) => ({
+      ...session,
+      createdAt: createdAt.toISOString(),
+      lastActiveAt: updatedAt.toISOString(),
+    })),
+  };
+  res.json(body);
+});
+
+usersRouter.delete("/:id/sessions", async (req, res) => {
+  const { id } = paramsSchema.parse(req.params);
+  await prisma.$transaction(async (tx) => {
+    if (!(await tx.user.findUnique({ where: { id }, select: { id: true } }))) throw notFound();
+    const { count } = await tx.session.deleteMany({ where: { userId: id } });
+    if (count === 0) return;
+    const changes = { after: { sessions: "ended" } };
+    await writeAudit(tx, { ...auditEntry(req, id), action: AuditAction.UPDATE, changes });
   });
   res.status(204).end();
 });
 
-async function findTarget(req: Request) {
+type ChangeOptions = {
+  /** Not allowed on the system admin, and ends the user's sessions so it applies immediately. */
+  restricted?: boolean;
+  action?: AuditAction;
+  /** For the audit log, when the changed fields don't describe what happened. */
+  changes?: AuditChanges;
+};
+
+/** Changes the user in the URL and writes it to the audit log, all in one transaction. */
+async function changeUser(
+  req: Request,
+  { restricted = false, action = AuditAction.UPDATE, changes }: ChangeOptions,
+  getData: (target: UserRow) => Prisma.UserUpdateInput,
+) {
   const { id } = paramsSchema.parse(req.params);
-  const user = await prisma.user.findUnique({ where: { id }, select: userSelect });
-  if (!user) throw new AppError(404, "NOT_FOUND", "User not found");
-  return user;
-}
+  return prisma.$transaction(async (tx) => {
+    // Lock the row, so the audit log's "before" can't be out of date.
+    await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${id}::uuid FOR UPDATE`;
+    const target = await tx.user.findUnique({ where: { id }, select: userSelect });
+    if (!target) throw notFound();
+    if (restricted && target.isSystem) {
+      throw new AppError(409, "SYSTEM_USER", "This can't be done to the system admin");
+    }
 
-async function findUnprotectedTarget(req: Request) {
-  const user = await findTarget(req);
-  if (user.isSystem) {
-    throw new AppError(409, "SYSTEM_USER", "This can't be done to the system admin");
-  }
-  return user;
-}
-
-/** Updates the user and ends all their sessions, so the change applies immediately. */
-async function updateAndLogOut(req: Request, id: string, data: Prisma.UserUpdateInput) {
-  const [user] = await prisma.$transaction([
-    prisma.user.update({
+    const user = await tx.user.update({
       where: { id },
-      data: { ...data, updatedBy: req.user!.id },
+      data: { ...getData(target), updatedBy: req.user!.id },
       select: userSelect,
-    }),
-    prisma.session.deleteMany({ where: { userId: id } }),
-  ]);
-  return toListItem(user);
+    });
+    if (restricted) await tx.session.deleteMany({ where: { userId: id } });
+
+    const before = auditFields(target);
+    const logged =
+      changes ??
+      (action === AuditAction.DELETE ? { before } : changedFields(before, auditFields(user)));
+    // Saving a form without changing anything isn't worth an entry.
+    if (logged) await writeAudit(tx, { ...auditEntry(req, id), action, changes: logged });
+    return toListItem(user);
+  });
+}
+
+function auditEntry(req: Request, entityId: string) {
+  return { userId: req.user!.id, ipAddress: clientIp(req.ip), entity: "user", entityId };
+}
+
+function auditFields(user: UserRow) {
+  const { name, email, phone, role, active } = toListItem(user);
+  return { name, email, phone, role, active };
 }
 
 function isEmailTaken(err: unknown) {

@@ -2,7 +2,9 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { Role } from "@ayurcare/shared";
 import { AppLayout } from "./components/AppLayout.tsx";
 import { RequireRole } from "./components/RequireRole.tsx";
+import { AuditLogPage } from "./pages/AuditLogPage.tsx";
 import { ChangePasswordPage } from "./pages/ChangePasswordPage.tsx";
+import { DoctorsPage } from "./pages/DoctorsPage.tsx";
 import { HomePage } from "./pages/HomePage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { UsersPage } from "./pages/UsersPage.tsx";
@@ -15,8 +17,12 @@ export function App() {
         <Route element={<AppLayout />}>
           <Route index element={<HomePage />} />
           <Route path="change-password" element={<ChangePasswordPage />} />
-          <Route element={<RequireRole role={Role.ADMIN} />}>
+          <Route element={<RequireRole roles={[Role.ADMIN, Role.DOCTOR, Role.STAFF]} />}>
+            <Route path="doctors" element={<DoctorsPage />} />
+          </Route>
+          <Route element={<RequireRole roles={[Role.ADMIN]} />}>
             <Route path="users" element={<UsersPage />} />
+            <Route path="audit-log" element={<AuditLogPage />} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

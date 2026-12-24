@@ -101,6 +101,109 @@ export const userListResponseSchema = z.object({
 });
 export type UserListResponse = z.infer<typeof userListResponseSchema>;
 
+export const userSessionsResponseSchema = z.object({
+  data: z.array(
+    z.object({
+      id: z.uuid(),
+      createdAt: z.iso.datetime(),
+      /** Updated at most every 5 minutes. */
+      lastActiveAt: z.iso.datetime(),
+      ipAddress: z.string().nullable(),
+      userAgent: z.string().nullable(),
+    }),
+  ),
+});
+export type UserSessionsResponse = z.infer<typeof userSessionsResponseSchema>;
+
+const profileText = (max: number) => z.string().trim().max(max, `Use at most ${max} characters`);
+
+/** Input for a doctor's profile. An empty string or null means not filled in. */
+export const doctorProfileSchema = z.object({
+  qualification: profileText(200),
+  specialization: profileText(200),
+  registrationNo: profileText(50),
+  yearsOfExperience: z
+    .number("Enter a number")
+    .int("Enter a whole number")
+    .min(0, "Enter a number from 0 to 70")
+    .max(70, "Enter a number from 0 to 70")
+    .nullable(),
+  bio: profileText(1000),
+});
+export type DoctorProfileInput = z.infer<typeof doctorProfileSchema>;
+
+export const doctorSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  /** null until an admin fills it in. */
+  profile: z
+    .object({
+      qualification: z.string().nullable(),
+      specialization: z.string().nullable(),
+      registrationNo: z.string().nullable(),
+      yearsOfExperience: z.number().nullable(),
+      bio: z.string().nullable(),
+    })
+    .nullable(),
+});
+export type Doctor = z.infer<typeof doctorSchema>;
+export const doctorResponseSchema = z.object({ data: doctorSchema });
+export type DoctorResponse = z.infer<typeof doctorResponseSchema>;
+export const doctorListResponseSchema = z.object({
+  data: z.array(doctorSchema),
+  meta: z.object({ page: z.number(), pageSize: z.number(), total: z.number() }),
+});
+export type DoctorListResponse = z.infer<typeof doctorListResponseSchema>;
+
+export const AuditAction = {
+  LOGIN: "LOGIN",
+  LOGOUT: "LOGOUT",
+  VIEW: "VIEW",
+  CREATE: "CREATE",
+  UPDATE: "UPDATE",
+  DELETE: "DELETE",
+} as const;
+export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
+export const auditActionSchema = z.enum(AuditAction);
+
+const auditFieldsSchema = z.record(z.string(), z.json());
+export const auditChangesSchema = z.object({
+  before: auditFieldsSchema.optional(),
+  after: auditFieldsSchema.optional(),
+});
+export type AuditChanges = z.infer<typeof auditChangesSchema>;
+
+export const auditLogListQuerySchema = paginationQuerySchema.extend({
+  /** Who did it. */
+  userId: z.uuid().optional(),
+  action: auditActionSchema.optional(),
+  entity: z.string().max(50).optional(),
+  entityId: z.uuid().optional(),
+  /** First and last day to include, in Indian time. */
+  from: z.iso.date().optional(),
+  to: z.iso.date().optional(),
+});
+
+export const auditLogSchema = z.object({
+  id: z.uuid(),
+  createdAt: z.iso.datetime(),
+  user: z.object({ id: z.uuid(), name: z.string(), email: z.string() }).nullable(),
+  action: auditActionSchema,
+  entity: z.string(),
+  entityId: z.uuid(),
+  /** Its current name, where one is known. */
+  entityName: z.string().nullable(),
+  changes: auditChangesSchema.nullable(),
+  ipAddress: z.string().nullable(),
+});
+export type AuditLog = z.infer<typeof auditLogSchema>;
+
+export const auditLogListResponseSchema = z.object({
+  data: z.array(auditLogSchema),
+  meta: z.object({ page: z.number(), pageSize: z.number(), total: z.number() }),
+});
+export type AuditLogListResponse = z.infer<typeof auditLogListResponseSchema>;
+
 export const healthResponseSchema = z.object({
   status: z.literal("ok"),
   db: z.literal("ok"),

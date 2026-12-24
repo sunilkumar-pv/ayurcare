@@ -109,7 +109,7 @@ Configured in `apps/api/src/lib/auth.ts`:
 | `advanced.cookiePrefix` | `"ayurcare"` | The cookie is called `ayurcare.session_token` |
 | `advanced.useSecureCookies` | `true` in production | Cookie is sent over HTTPS only |
 | `trustedOrigins` | The AyurCare domain | Better Auth rejects auth requests from any other origin (CSRF protection) |
-| `rateLimit` | enabled, `storage: "database"` | Limits brute-force attempts on login and reset; the counters survive restarts |
+| `rateLimit` | enabled, `storage: "database"` | Limits brute-force attempts on login and reset; the counters survive restarts. Login and change-password allow **20 per minute per IP address**, because the whole hospital may share one address. Off in tests. |
 | `secret` | `BETTER_AUTH_SECRET` env variable (32+ random characters) | Signs the cookie; **never committed to git** |
 | `baseURL` | `BETTER_AUTH_URL` env variable | |
 | `user.additionalFields` | `mustChangePassword`, `isSystem`, `phone`, `branchId`, `deletedAt`, `deletedBy`, `createdBy`, `updatedBy` | Our extra user fields from project-scope §4.3 |

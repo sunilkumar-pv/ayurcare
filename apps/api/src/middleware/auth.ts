@@ -15,7 +15,7 @@ declare global {
 }
 
 // Activity keeps extending a session, so this caps its total length: everyone logs in daily.
-const SESSION_MAX_MS = 12 * 60 * 60 * 1000;
+export const SESSION_MAX_MS = 12 * 60 * 60 * 1000;
 
 const unauthenticated = () => new AppError(401, "UNAUTHENTICATED", "Please log in");
 const forbidden = () => new AppError(403, "FORBIDDEN", "You are not allowed to do this");

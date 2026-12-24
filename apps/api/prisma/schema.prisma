@@ -21,6 +21,8 @@ model User {
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
+  auditLogs     AuditLog[]
+  doctorProfile DoctorProfile?
 
   role       String?
   banned     Boolean?  @default(false)
@@ -42,6 +44,67 @@ model User {
   // A deleted user's email can be used again.
   @@unique([email], where: { deletedAt: null })
   @@map("user")
+}
+
+/// Extra details of a user with the doctor role.
+model DoctorProfile {
+  id                String    @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  userId            String    @unique @db.Uuid
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  qualification     String?
+  specialization    String?
+  registrationNo    String?
+  bio               String?
+  yearsOfExperience Int?
+  branchId          String?   @db.Uuid
+  createdAt         DateTime  @default(now())
+  createdBy         String?   @db.Uuid
+  updatedAt         DateTime  @updatedAt
+  updatedBy         String?   @db.Uuid
+  deletedAt         DateTime?
+  deletedBy         String?   @db.Uuid
+
+  @@map("doctor_profiles")
+}
+
+/// Better Auth's request counters, one row per address and path.
+model RateLimit {
+  id          String @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rate_limit")
+}
+
+enum AuditAction {
+  LOGIN
+  LOGOUT
+  VIEW
+  CREATE
+  UPDATE
+  DELETE
+}
+
+/// Permanent record of who did what. Rows are only ever added.
+model AuditLog {
+  id        String      @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  createdAt DateTime    @default(now())
+  /// Who did it.
+  userId    String?     @db.Uuid
+  user      User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    AuditAction
+  /// What it was done to, for example "user".
+  entity    String
+  entityId  String      @db.Uuid
+  /// { before, after }: only the changed fields.
+  changes   Json?
+  ipAddress String?
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@index([entity, entityId, createdAt])
+  @@map("audit_logs")
 }
 
 model Session {
