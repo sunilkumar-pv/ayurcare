@@ -1,0 +1,15 @@
+{
+  "name": "ayurcare",
+  "private": true,
+  "type": "module",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "bun --filter '@ayurcare/api' --filter '@ayurcare/web' dev",
+    "dev:api": "bun --filter '@ayurcare/api' dev",
+    "dev:web": "bun --filter '@ayurcare/web' dev",
+    "build": "bun --filter '@ayurcare/web' build && bun --filter '@ayurcare/api' build",
+    "start": "bun --filter '@ayurcare/api' start",
+    "typecheck": "bun --filter '*' typecheck",
+    "test": "bun --filter '@ayurcare/api' test"
+  }
+}

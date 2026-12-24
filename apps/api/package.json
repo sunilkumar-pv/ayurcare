@@ -1,0 +1,37 @@
+{
+  "name": "@ayurcare/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/server.ts",
+    "build": "bun build src/server.ts --target=bun --outdir=dist",
+    "start": "NODE_ENV=production bun dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "postinstall": "bun --bun prisma generate",
+    "db:generate": "bun --bun prisma generate",
+    "db:migrate": "bun --bun prisma migrate dev",
+    "db:deploy": "bun --bun prisma migrate deploy",
+    "db:reset": "bun --bun prisma migrate reset",
+    "db:seed": "bun prisma/seed.ts",
+    "db:studio": "bun --bun prisma studio"
+  },
+  "dependencies": {
+    "@ayurcare/shared": "workspace:*",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "better-auth": "^1.7.32",
+    "express": "^5.3.0",
+    "helmet": "^9.0.0",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "@types/express": "^5.0.6",
+    "prisma": "^7.10.1",
+    "typescript": "^7.1.2"
+  }
+}

@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Version** | 1.1 |
-| **Last updated** | 2026-12-19 |
+| **Version** | 1.2 |
+| **Last updated** | 2026-12-24 |
 | **Related** | [project-scope.md](project-scope.md) · [Tech-Stack.md](Tech-Stack.md) |
 
 ---
@@ -67,12 +67,13 @@ MVP Backend (Phases 0–5)  →  MVP Frontend (Phases F1–F7)  →  Release 2 (
    - Rename the branch `master` → `main`.
    - Add `.gitignore` and `.editorconfig`.
    - Add `.env.example`.
-2. **Workspaces:** npm workspaces with `apps/api` and `packages/shared` (`apps/web` is added in the frontend phases).
+2. **Workspaces:** Bun workspaces with `apps/api` and `packages/shared` (`apps/web` is added in the frontend phases).
 3. **TypeScript:**
    - strict mode
-   - `tsx` for development, with watch mode
-   - `tsc` for the production build
-4. **Lint / format:** ESLint + Prettier, run with `npm run lint`.
+   - `bun --watch` for development
+   - `bun build` for the production bundle
+   - `tsc --noEmit` for type checking (`bun run typecheck`)
+4. **Lint / format:** ESLint + Prettier, run with `bun run lint`.
 5. **Environment config:** a Zod check runs at startup, and the app refuses to start if a value is missing or invalid.
    - `NODE_ENV`, `PORT`, `DATABASE_URL`
    - `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `APP_ORIGIN`
@@ -107,7 +108,7 @@ MVP Backend (Phases 0–5)  →  MVP Frontend (Phases F1–F7)  →  Release 2 (
       1. resets `ayurcare_test` (`prisma migrate reset --force`)
       2. seeds it
       3. starts the API in the background
-12. **npm scripts:** `dev`, `build`, `start`, `lint`, `db:migrate`, `db:seed`, `db:reset`, `test`.
+12. **Scripts** (`bun run <name>`): `dev`, `build`, `start`, `typecheck`, `lint`, `db:migrate`, `db:seed`, `db:reset`, `test`.
 
 ### 3.2 Tests
 
