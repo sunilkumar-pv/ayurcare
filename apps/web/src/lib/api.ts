@@ -58,6 +58,11 @@ export function apiPostCsv<T>(path: string, file: ArrayBuffer, schema: Schema<T>
   return request(path, schema, { method: "POST", headers, body: file });
 }
 
+/** Sends a form with a file. The browser sets the content type, which includes the boundary. */
+export function apiUpload<T>(path: string, form: FormData, schema: Schema<T>) {
+  return request(path, schema, { method: "POST", body: form });
+}
+
 export function apiPatch<T>(path: string, body: unknown, schema: Schema<T>) {
   return send("PATCH", path, body, schema);
 }

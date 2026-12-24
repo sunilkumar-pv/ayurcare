@@ -14,6 +14,8 @@ auditLogsRouter.use(requireAuth, requirePasswordChanged, requireRole(Role.ADMIN)
 
 /** Entries of these entities have a user's id as their entityId. */
 const USER_ENTITIES = ["user", "doctor_profile"];
+/** Entries of these entities have a patient's id as their entityId. */
+const PATIENT_ENTITIES = ["patient", "patient_baseline"];
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Midnight in India (UTC+5:30, no daylight saving) at the start of a YYYY-MM-DD date. */
 const startOfDay = (date: string) => new Date(`${date}T00:00:00+05:30`);
@@ -41,7 +43,8 @@ auditLogsRouter.get("/", async (req, res) => {
     logs.filter((log) => entities.includes(log.entity)).map((log) => log.entityId);
   const names = new Map([
     ...(await userNames(idsOf(USER_ENTITIES))),
-    ...(await patientNames(idsOf(["patient"]))),
+    ...(await patientNames(idsOf(PATIENT_ENTITIES))),
+    ...(await recordNames(idsOf)),
   ]);
 
   const body: AuditLogListResponse = {
@@ -77,4 +80,42 @@ async function patientNames(ids: string[]) {
     select: { id: true, name: true, patientCode: true },
   });
   return new Map(patients.map(({ id, name, patientCode }) => [id, `${name} (${patientCode})`]));
+}
+
+/** Clinical records, named after the patient they belong to. Deleted ones are included. */
+async function recordNames(idsOf: (entities: string[]) => string[]) {
+  const where = (entity: string) => ({ id: { in: idsOf([entity]) }, deletedAt: undefined });
+  const patient = { select: { name: true, patientCode: true } };
+  const visit = { select: { visitCode: true, patient } };
+  const [treatments, visits, prescriptions, sessions, attachments] = await Promise.all([
+    prisma.treatment.findMany({
+      where: where("treatment"),
+      select: { id: true, title: true, patient },
+    }),
+    prisma.visit.findMany({
+      where: where("visit"),
+      select: { id: true, visitCode: true, patient },
+    }),
+    prisma.prescription.findMany({
+      where: where("prescription"),
+      select: { id: true, visit },
+    }),
+    prisma.therapySession.findMany({
+      where: where("therapy_session"),
+      select: { id: true, treatment: { select: { title: true, patient } } },
+    }),
+    prisma.attachment.findMany({
+      where: where("attachment"),
+      select: { id: true, fileName: true, patient },
+    }),
+  ]);
+  const name = (record: string, owner: { name: string; patientCode: string }) =>
+    `${record} · ${owner.name} (${owner.patientCode})`;
+  return new Map([
+    ...treatments.map((t) => [t.id, name(t.title, t.patient)] as const),
+    ...visits.map((v) => [v.id, name(v.visitCode, v.patient)] as const),
+    ...prescriptions.map((p) => [p.id, name(p.visit.visitCode, p.visit.patient)] as const),
+    ...sessions.map((s) => [s.id, name(s.treatment.title, s.treatment.patient)] as const),
+    ...attachments.map((a) => [a.id, name(a.fileName, a.patient)] as const),
+  ]);
 }

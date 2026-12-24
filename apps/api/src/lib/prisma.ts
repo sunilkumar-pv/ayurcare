@@ -26,5 +26,15 @@ export const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: env.DATABASE_URL }),
 }).$extends({
   name: "soft-delete",
-  query: { user: skipDeleted, patient: skipDeleted },
+  query: {
+    user: skipDeleted,
+    patient: skipDeleted,
+    patientBaseline: skipDeleted,
+    treatment: skipDeleted,
+    visit: skipDeleted,
+    therapySession: skipDeleted,
+    prescription: skipDeleted,
+    prescriptionItem: skipDeleted,
+    attachment: skipDeleted,
+  },
 });

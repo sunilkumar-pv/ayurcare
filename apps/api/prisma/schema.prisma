@@ -12,18 +12,20 @@ datasource db {
 }
 
 model User {
-  id            String    @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  id            String         @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
   name          String
   email         String
-  emailVerified Boolean   @default(false)
+  emailVerified Boolean        @default(false)
   image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
   sessions      Session[]
   accounts      Account[]
   auditLogs     AuditLog[]
   doctorProfile DoctorProfile?
   patient       Patient?
+  treatments    Treatment[]
+  visits        Visit[]
 
   role       String?
   banned     Boolean?  @default(false)
@@ -75,12 +77,12 @@ enum Gender {
 }
 
 model Patient {
-  id                    String    @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  id                    String           @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
   /// YYYY-MM-NNNN. Never changed or reused, so it stays unique even among deleted patients.
-  patientCode           String    @unique
+  patientCode           String           @unique
   name                  String
   /// null when the patient doesn't know it.
-  dateOfBirth           DateTime? @db.Date
+  dateOfBirth           DateTime?        @db.Date
   gender                Gender
   phone                 String
   email                 String?
@@ -88,21 +90,25 @@ model Patient {
   emergencyContactName  String?
   emergencyContactPhone String?
   /// Consent to store health data (DPDP Act 2023).
-  consentGiven          Boolean   @default(false)
+  consentGiven          Boolean          @default(false)
   consentAt             DateTime?
-  consentRecordedBy     String?   @db.Uuid
+  consentRecordedBy     String?          @db.Uuid
   /// Imported from the paper records, with its existing code.
-  isLegacy              Boolean   @default(false)
+  isLegacy              Boolean          @default(false)
   /// The patient's own login, if they have one.
-  userId                String?   @unique @db.Uuid
-  user                  User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
-  branchId              String?   @db.Uuid
-  createdAt             DateTime  @default(now())
-  createdBy             String?   @db.Uuid
-  updatedAt             DateTime  @updatedAt
-  updatedBy             String?   @db.Uuid
+  userId                String?          @unique @db.Uuid
+  user                  User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  branchId              String?          @db.Uuid
+  createdAt             DateTime         @default(now())
+  createdBy             String?          @db.Uuid
+  updatedAt             DateTime         @updatedAt
+  updatedBy             String?          @db.Uuid
   deletedAt             DateTime?
-  deletedBy             String?   @db.Uuid
+  deletedBy             String?          @db.Uuid
+  baseline              PatientBaseline?
+  treatments            Treatment[]
+  visits                Visit[]
+  attachments           Attachment[]
 
   // Trigrams find partial and misspelled names. Needs the pg_trgm extension.
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin)
@@ -125,6 +131,256 @@ model IdSequence {
 
   @@id([type, year, month])
   @@map("id_sequences")
+}
+
+/// Prakriti (the constitution) and vikriti (the current imbalance).
+enum Constitution {
+  VATA
+  PITTA
+  KAPHA
+  VATA_PITTA
+  PITTA_KAPHA
+  VATA_KAPHA
+  SAMA
+}
+
+enum DoshaLevel {
+  NORMAL
+  INCREASED
+  DECREASED
+}
+
+enum TreatmentStatus {
+  ACTIVE
+  COMPLETED
+}
+
+enum TherapyType {
+  ABHYANGA
+  SHIRODHARA
+  SWEDANA
+  VAMANA
+  VIRECHANA
+  BASTI
+  NASYA
+  RAKTAMOKSHANA
+  PIZHICHIL
+  NJAVARAKIZHI
+  UDVARTANA
+  KATI_BASTI
+  OTHER
+}
+
+enum Timing {
+  MORNING
+  NOON
+  NIGHT
+}
+
+enum FoodRelation {
+  BEFORE_FOOD
+  AFTER_FOOD
+}
+
+enum AttachmentCategory {
+  LAB_REPORT
+  SCAN
+  PHOTO
+  LEGACY_RECORD
+  OTHER
+}
+
+/// What the doctor records about a patient once, at the first visit.
+model PatientBaseline {
+  id             String        @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  patientId      String        @unique @db.Uuid
+  patient        Patient       @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  heightCm       Float?
+  weightKg       Float?
+  bloodGroup     String?
+  medicalHistory String?
+  familyHistory  String?
+  lifestyle      String?
+  diet           String?
+  allergies      String?
+  prakriti       Constitution?
+  branchId       String?       @db.Uuid
+  createdAt      DateTime      @default(now())
+  createdBy      String?       @db.Uuid
+  updatedAt      DateTime      @updatedAt
+  updatedBy      String?       @db.Uuid
+  deletedAt      DateTime?
+  deletedBy      String?       @db.Uuid
+
+  @@map("patient_baselines")
+}
+
+model Treatment {
+  id              String           @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  patientId       String           @db.Uuid
+  patient         Patient          @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctorId        String           @db.Uuid
+  doctor          User             @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  title           String
+  startDate       DateTime         @db.Date
+  /// Set when the treatment is completed.
+  endDate         DateTime?        @db.Date
+  status          TreatmentStatus  @default(ACTIVE)
+  visits          Visit[]
+  therapySessions TherapySession[]
+  branchId        String?          @db.Uuid
+  createdAt       DateTime         @default(now())
+  createdBy       String?          @db.Uuid
+  updatedAt       DateTime         @updatedAt
+  updatedBy       String?          @db.Uuid
+  deletedAt       DateTime?
+  deletedBy       String?          @db.Uuid
+
+  // A patient can have only one active treatment.
+  @@unique([patientId], map: "treatments_one_active_per_patient", where: raw("((status = 'ACTIVE'::\"TreatmentStatus\") AND (\"deletedAt\" IS NULL))"))
+  @@index([patientId, startDate])
+  @@map("treatments")
+}
+
+model Visit {
+  id              String           @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  /// YYYY-MM-NNNN. Never changed or reused.
+  visitCode       String           @unique
+  patientId       String           @db.Uuid
+  patient         Patient          @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctorId        String           @db.Uuid
+  doctor          User             @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  treatmentId     String?          @db.Uuid
+  treatment       Treatment?       @relation(fields: [treatmentId], references: [id], onDelete: Restrict)
+  visitDate       DateTime         @db.Date
+  complaints      String
+  findings        String?
+  diagnosis       String?
+  notes           String?
+  weightKg        Float?
+  bpSystolic      Int?
+  bpDiastolic     Int?
+  pulse           Int?
+  /// In degrees Fahrenheit.
+  temperature     Float?
+  vikriti         Constitution?
+  doshaVata       DoshaLevel?
+  doshaPitta      DoshaLevel?
+  doshaKapha      DoshaLevel?
+  nadiPariksha    String?
+  prescriptions   Prescription[]
+  therapySessions TherapySession[]
+  attachments     Attachment[]
+  branchId        String?          @db.Uuid
+  createdAt       DateTime         @default(now())
+  createdBy       String?          @db.Uuid
+  updatedAt       DateTime         @updatedAt
+  updatedBy       String?          @db.Uuid
+  deletedAt       DateTime?
+  deletedBy       String?          @db.Uuid
+
+  @@index([patientId, visitDate])
+  @@index([treatmentId])
+  @@map("visits")
+}
+
+model TherapySession {
+  id              String      @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  treatmentId     String      @db.Uuid
+  treatment       Treatment   @relation(fields: [treatmentId], references: [id], onDelete: Restrict)
+  visitId         String?     @db.Uuid
+  visit           Visit?      @relation(fields: [visitId], references: [id], onDelete: Restrict)
+  therapyType     TherapyType
+  sessionDate     DateTime    @db.Date
+  durationMinutes Int?
+  notes           String?
+  branchId        String?     @db.Uuid
+  createdAt       DateTime    @default(now())
+  createdBy       String?     @db.Uuid
+  updatedAt       DateTime    @updatedAt
+  updatedBy       String?     @db.Uuid
+  deletedAt       DateTime?
+  deletedBy       String?     @db.Uuid
+
+  @@index([treatmentId, sessionDate])
+  @@map("therapy_sessions")
+}
+
+model Prescription {
+  id        String             @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  visitId   String             @db.Uuid
+  visit     Visit              @relation(fields: [visitId], references: [id], onDelete: Restrict)
+  notes     String?
+  items     PrescriptionItem[]
+  branchId  String?            @db.Uuid
+  createdAt DateTime           @default(now())
+  createdBy String?            @db.Uuid
+  updatedAt DateTime           @updatedAt
+  updatedBy String?            @db.Uuid
+  deletedAt DateTime?
+  deletedBy String?            @db.Uuid
+
+  // One per visit. A deleted one can be replaced.
+  @@unique([visitId], where: { deletedAt: null })
+  @@map("prescriptions")
+}
+
+model PrescriptionItem {
+  id             String        @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  prescriptionId String        @db.Uuid
+  prescription   Prescription  @relation(fields: [prescriptionId], references: [id], onDelete: Restrict)
+  medicineName   String
+  dosage         String
+  timing         Timing[]
+  foodRelation   FoodRelation?
+  /// What the medicine is taken with, such as warm water or honey.
+  anupana        String?
+  durationDays   Int?
+  instructions   String?
+  sortOrder      Int
+  branchId       String?       @db.Uuid
+  createdAt      DateTime      @default(now())
+  createdBy      String?       @db.Uuid
+  updatedAt      DateTime      @updatedAt
+  updatedBy      String?       @db.Uuid
+  deletedAt      DateTime?
+  deletedBy      String?       @db.Uuid
+
+  @@index([prescriptionId])
+  @@map("prescription_items")
+}
+
+model Attachment {
+  id        String             @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  patientId String             @db.Uuid
+  patient   Patient            @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  visitId   String?            @db.Uuid
+  visit     Visit?             @relation(fields: [visitId], references: [id], onDelete: Restrict)
+  category  AttachmentCategory
+  fileName  String
+  mimeType  String
+  sizeBytes Int
+  file      AttachmentFile?
+  branchId  String?            @db.Uuid
+  createdAt DateTime           @default(now())
+  createdBy String?            @db.Uuid
+  updatedAt DateTime           @updatedAt
+  updatedBy String?            @db.Uuid
+  deletedAt DateTime?
+  deletedBy String?            @db.Uuid
+
+  @@index([patientId, createdAt])
+  @@index([visitId])
+  @@map("attachments")
+}
+
+/// The file contents, in their own table so that lists never load them. Only lib/storage.ts uses it.
+model AttachmentFile {
+  attachmentId String     @id @db.Uuid
+  attachment   Attachment @relation(fields: [attachmentId], references: [id], onDelete: Restrict)
+  content      Bytes
+
+  @@map("attachment_files")
 }
 
 /// Better Auth's request counters, one row per address and path.

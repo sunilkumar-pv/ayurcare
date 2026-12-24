@@ -1,4 +1,8 @@
 import { z } from "zod";
+import { genderSchema, optionalText, paginationQuerySchema, todayInIndia } from "./common.ts";
+
+export { Gender, genderSchema, paginationQuerySchema, todayInIndia } from "./common.ts";
+export * from "./clinical.ts";
 
 export const Role = {
   ADMIN: "admin",
@@ -47,11 +51,6 @@ export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 
 export const meResponseSchema = z.object({ data: currentUserSchema });
 export type MeResponse = z.infer<typeof meResponseSchema>;
-
-export const paginationQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).max(1_000_000).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(20),
-});
 
 export const userListItemSchema = z.object({
   id: z.uuid(),
@@ -122,20 +121,18 @@ export const userSessionsResponseSchema = z.object({
 });
 export type UserSessionsResponse = z.infer<typeof userSessionsResponseSchema>;
 
-const profileText = (max: number) => z.string().trim().max(max, `Use at most ${max} characters`);
-
 /** Input for a doctor's profile. An empty string or null means not filled in. */
 export const doctorProfileSchema = z.object({
-  qualification: profileText(200),
-  specialization: profileText(200),
-  registrationNo: profileText(50),
+  qualification: optionalText(200),
+  specialization: optionalText(200),
+  registrationNo: optionalText(50),
   yearsOfExperience: z
     .number("Enter a number")
     .int("Enter a whole number")
     .min(0, "Enter a number from 0 to 70")
     .max(70, "Enter a number from 0 to 70")
     .nullable(),
-  bio: profileText(1000),
+  bio: optionalText(1000),
 });
 export type DoctorProfileInput = z.infer<typeof doctorProfileSchema>;
 
@@ -162,15 +159,6 @@ export const doctorListResponseSchema = z.object({
 });
 export type DoctorListResponse = z.infer<typeof doctorListResponseSchema>;
 
-export const Gender = { MALE: "MALE", FEMALE: "FEMALE", OTHER: "OTHER" } as const;
-export type Gender = (typeof Gender)[keyof typeof Gender];
-export const genderSchema = z.enum(Gender, "Choose a gender");
-
-/** Today's date in India (UTC+5:30, no daylight saving) as YYYY-MM-DD. */
-export function todayInIndia() {
-  return new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
-}
-
 const dateSchema = z.iso.date();
 const emailSchema = z.email();
 
@@ -195,8 +183,8 @@ export const patientDetailsSchema = z.object({
     .refine((value) => value === "" || emailSchema.safeParse(value).success, {
       error: "Enter a valid email address",
     }),
-  address: profileText(500),
-  emergencyContactName: profileText(100),
+  address: optionalText(500),
+  emergencyContactName: optionalText(100),
   emergencyContactPhone: optionalPhoneSchema,
 });
 

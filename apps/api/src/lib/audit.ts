@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type { AuditAction, AuditChanges } from "@ayurcare/shared";
 import type { prisma } from "./prisma.ts";
 
@@ -21,7 +22,7 @@ export async function writeAudit(db: Pick<typeof prisma, "auditLog">, entry: Ent
 
 /** Only the fields that differ, or undefined when nothing changed. */
 export function changedFields(before: AuditFields, after: AuditFields): AuditChanges | undefined {
-  const keys = Object.keys(after).filter((key) => before[key] !== after[key]);
+  const keys = Object.keys(after).filter((key) => !isDeepStrictEqual(before[key], after[key]));
   if (keys.length === 0) return undefined;
   const pick = (from: AuditFields) =>
     Object.fromEntries(keys.map((key) => [key, from[key] ?? null]));

@@ -1,9 +1,15 @@
 import { type ReactNode, useEffect, useRef } from "react";
 
-type Props = { title: string; onClose: () => void; children: ReactNode };
+type Props = {
+  title: string;
+  onClose: () => void;
+  /** For long forms with fields side by side. */
+  wide?: boolean;
+  children: ReactNode;
+};
 
 /** Modal dialog. Render it to open it. */
-export function Dialog({ title, onClose, children }: Props) {
+export function Dialog({ title, onClose, wide = false, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current?.showModal(), []);
 
@@ -12,7 +18,7 @@ export function Dialog({ title, onClose, children }: Props) {
       ref={dialog}
       onClose={onClose}
       aria-labelledby="dialog-title"
-      className="m-auto w-full max-w-md rounded-xl bg-white p-6 text-stone-800 shadow-lg backdrop:bg-black/40"
+      className={`m-auto w-full rounded-xl bg-white p-6 text-stone-800 shadow-lg backdrop:bg-black/40 ${wide ? "max-w-3xl" : "max-w-md"}`}
     >
       <h2 id="dialog-title" className="text-xl font-semibold">
         {title}

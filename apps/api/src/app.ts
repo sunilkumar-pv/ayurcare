@@ -9,12 +9,17 @@ import { logger, withoutQuery } from "./lib/logger.ts";
 import { setClientIp } from "./middleware/client-ip.ts";
 import { errorHandler, notFound } from "./middleware/error.ts";
 import { originCheck } from "./middleware/origin.ts";
+import { attachmentsRouter } from "./routes/attachments.ts";
 import { auditLogsRouter } from "./routes/audit-logs.ts";
 import { doctorsRouter } from "./routes/doctors.ts";
 import { healthRouter } from "./routes/health.ts";
 import { meRouter } from "./routes/me.ts";
 import { patientsRouter } from "./routes/patients.ts";
+import { prescriptionsRouter } from "./routes/prescriptions.ts";
+import { therapySessionsRouter } from "./routes/therapy-sessions.ts";
+import { treatmentsRouter } from "./routes/treatments.ts";
 import { usersRouter } from "./routes/users.ts";
+import { visitsRouter } from "./routes/visits.ts";
 
 export function createApp() {
   const app = express();
@@ -38,6 +43,11 @@ export function createApp() {
   api.use("/users", usersRouter);
   api.use("/doctors", doctorsRouter);
   api.use("/patients", patientsRouter);
+  api.use("/treatments", treatmentsRouter);
+  api.use("/visits", visitsRouter);
+  api.use("/prescriptions", prescriptionsRouter);
+  api.use("/therapy-sessions", therapySessionsRouter);
+  api.use("/attachments", attachmentsRouter);
   api.use("/audit-logs", auditLogsRouter);
   app.use("/api/v1", api);
 

@@ -40,8 +40,8 @@ export function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-800">
-      <header className="border-b border-stone-200 bg-white">
+    <div className="min-h-screen bg-stone-50 text-stone-800 print:min-h-0 print:bg-white">
+      <header className="border-b border-stone-200 bg-white print:hidden">
         <nav className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <span className="text-lg font-semibold text-emerald-800">AyurCare</span>
@@ -77,7 +77,7 @@ export function AppLayout() {
           </div>
         </nav>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-8">
+      <main className="mx-auto max-w-6xl px-4 py-8 print:p-0">
         <QueryProvider key={session.user.id}>
           <Outlet />
         </QueryProvider>

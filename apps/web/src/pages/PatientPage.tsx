@@ -1,20 +1,15 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import {
-  type Patient,
-  type PatientResponse,
-  patientResponseSchema,
-  Role,
-  todayInIndia,
-} from "@ayurcare/shared";
+import { type Patient, type PatientResponse, patientResponseSchema, Role } from "@ayurcare/shared";
+import { ClinicalRecord } from "../components/ClinicalRecord.tsx";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { LoadError } from "../components/LoadError.tsx";
 import { PatientDialog } from "../components/PatientDialog.tsx";
 import { PatientLoginDialog } from "../components/PatientLoginDialog.tsx";
 import { apiDelete, apiGet, apiPost } from "../lib/api.ts";
 import { authClient } from "../lib/auth-client.ts";
-import { formatDate, formatDay, formatTime } from "../lib/format.ts";
+import { ageOn, formatDate, formatDay, formatTime, genderLabels } from "../lib/format.ts";
 
 const buttonClass =
   "rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-stone-100";
@@ -159,11 +154,11 @@ function PatientDetails({ id }: { id: string }) {
         </ConfirmDialog>
       )}
       <Facts patient={patient} />
+      {/* Staff don't get the details or the clinical records. */}
+      {patient.details && <ClinicalRecord patientId={patient.id} isAdmin={isAdmin} />}
     </>
   );
 }
-
-const genderLabels = { MALE: "Male", FEMALE: "Female", OTHER: "Other" };
 
 function Facts({ patient }: { patient: Patient }) {
   const { details } = patient;
@@ -202,10 +197,4 @@ function Facts({ patient }: { patient: Patient }) {
       ))}
     </dl>
   );
-}
-
-/** Age in whole years. Dates are YYYY-MM-DD, so month and day can be compared as text. */
-function ageOn(dateOfBirth: string, today = todayInIndia()) {
-  const years = Number(today.slice(0, 4)) - Number(dateOfBirth.slice(0, 4));
-  return today.slice(5) < dateOfBirth.slice(5) ? years - 1 : years;
 }

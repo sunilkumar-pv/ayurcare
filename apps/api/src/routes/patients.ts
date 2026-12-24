@@ -27,6 +27,7 @@ import { prisma } from "../lib/prisma.ts";
 import { createLogin } from "../lib/users.ts";
 import { requireAuth, requirePasswordChanged, requireRole } from "../middleware/auth.ts";
 import { clientIp } from "../middleware/client-ip.ts";
+import { patientRecordsRouter } from "./patient-records.ts";
 
 export const patientsRouter = Router();
 
@@ -310,6 +311,9 @@ patientsRouter.post("/:id/login", requireRole(Role.ADMIN, Role.STAFF), async (re
   const body: PatientResponse = { data: toPatient(patient, req.user!.role) };
   res.status(201).json(body);
 });
+
+// Clinical records. Comes last, so its stricter role check doesn't apply to the routes above.
+patientsRouter.use("/:id", requireRole(Role.ADMIN, Role.DOCTOR), patientRecordsRouter);
 
 /** Reads the patient and locks the row, so what was read can't change before the update. */
 async function lockPatient(tx: Pick<typeof prisma, "$queryRaw" | "patient">, id: string) {

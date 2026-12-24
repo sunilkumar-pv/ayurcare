@@ -1,3 +1,5 @@
+import { todayInIndia } from "@ayurcare/shared";
+
 const timeFormat = new Intl.DateTimeFormat("en-IN", {
   dateStyle: "medium",
   timeStyle: "short",
@@ -19,3 +21,11 @@ const dateFormat = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZ
 
 /** A date without a time (YYYY-MM-DD), such as a date of birth. */
 export const formatDate = (date: string) => dateFormat.format(new Date(date));
+
+export const genderLabels = { MALE: "Male", FEMALE: "Female", OTHER: "Other" };
+
+/** Age in whole years. Dates are YYYY-MM-DD, so month and day can be compared as text. */
+export function ageOn(dateOfBirth: string, today = todayInIndia()) {
+  const years = Number(today.slice(0, 4)) - Number(dateOfBirth.slice(0, 4));
+  return today.slice(5) < dateOfBirth.slice(5) ? years - 1 : years;
+}
