@@ -29,7 +29,7 @@ MVP Backend (Phases 0–5)  →  MVP Frontend (Phases F1–F7)  →  Release 2 (
 | **Database** | PostgreSQL installed locally on Windows; no Docker. Two databases: `ayurcare_dev` and `ayurcare_test`. |
 | **Attachments** | Stored **in PostgreSQL** (`attachment_files` table, `bytea` column). PDF / JPG / PNG only, max **10 MB** each. |
 | **Login** | **Email + password** only (Better Auth, database sessions). |
-| **Default password** | New users (seed and created) get `123456` with `mustChangePassword = true`. The new password must be at least 8 characters with letters and numbers. |
+| **Default password** | New users get `123456` with `mustChangePassword = true`. Seed users also get `123456` but don't have to change it. The new password must be at least 8 characters with letters and numbers. |
 
 ### 2.1 API conventions
 
@@ -192,7 +192,7 @@ As described in Tech-Stack.md §3:
 | `staff@ayurcare.local` | STAFF | |
 | `patient@ayurcare.local` | PATIENT | Linked to a sample patient in Phase 2 |
 
-All seed users have password `123456` and `mustChangePassword = true`. The seed runs **only when `NODE_ENV` is not `production`**.
+All seed users have password `123456` and `mustChangePassword = false`. The seed runs **only when `NODE_ENV` is not `production`**.
 
 ### 4.6 Tests (Playwright API)
 

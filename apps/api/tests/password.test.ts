@@ -100,6 +100,19 @@ describe("forced password change", () => {
     },
   );
 
+  test("the session tells the web app whether the password must be changed", async () => {
+    const flag = async () => {
+      const session = (await (await get("/api/auth/get-session")).json()) as {
+        user: { mustChangePassword: boolean };
+      };
+      return session.user.mustChangePassword;
+    };
+    expect(await flag()).toBe(true);
+    const res = await post("/change-password", { currentPassword: defaultPassword, newPassword });
+    expect(res.status).toBe(200);
+    expect(await flag()).toBe(false);
+  });
+
   test("a wrong current password doesn't clear the flag", async () => {
     const res = await post("/change-password", { currentPassword: "wrong-one-1", newPassword });
     expect(res.status).toBe(400);

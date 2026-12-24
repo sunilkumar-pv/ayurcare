@@ -6,6 +6,9 @@ import { newPasswordSchema, Role } from "@ayurcare/shared";
 import { env } from "../env.ts";
 import { prisma } from "./prisma.ts";
 
+/** For new users, who must change it at first login (mustChangePassword). */
+export const DEFAULT_PASSWORD = "123456";
+
 // Adds role and ban fields. New users get the least-privileged role unless one is given.
 const adminPlugin = admin({ defaultRole: Role.PATIENT, adminRoles: [Role.ADMIN] });
 

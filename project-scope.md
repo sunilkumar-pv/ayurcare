@@ -84,8 +84,8 @@ A seed script creates these default users:
 | `staff@ayurcare.local` | STAFF | `123456` |
 | `patient@ayurcare.local` | PATIENT | `123456` |
 
-- All seeded users start with `mustChangePassword = true` and must set a strong password at first login.
-- Users created later by Admin or Staff also get the default password `123456` and must change it at first login.
+- Seeded users have `mustChangePassword = false`: they are for development only and may keep the default password.
+- Users created later by Admin or Staff also get the default password `123456`, but must change it at first login.
 
 ### 4.2 Login
 

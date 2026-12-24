@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link } from "react-router";
-import { userListResponseSchema } from "@ayurcare/shared";
+import { type UserListItem, userListResponseSchema } from "@ayurcare/shared";
+import { AddUserDialog } from "../components/AddUserDialog.tsx";
 import { ApiRequestError, apiGet } from "../lib/api.ts";
 
 const PAGE_SIZE = 20;
@@ -10,6 +10,8 @@ const pagerClass =
 
 export function UsersPage() {
   const [page, setPage] = useState(1);
+  const [adding, setAdding] = useState(false);
+  const [created, setCreated] = useState<UserListItem>();
   const { data, error, isPlaceholderData, refetch } = useQuery({
     queryKey: ["users", page],
     queryFn: ({ signal }) =>
@@ -19,7 +21,35 @@ export function UsersPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Users</h1>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold">Users</h1>
+        {data && !error && (
+          <button
+            type="button"
+            onClick={() => {
+              setCreated(undefined);
+              setAdding(true);
+            }}
+            className="rounded-md bg-emerald-800 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-900"
+          >
+            Add user
+          </button>
+        )}
+      </div>
+      {created && (
+        <p role="status" className="mt-4 text-sm text-emerald-800">
+          Created {created.name} ({created.role}).
+        </p>
+      )}
+      {adding && (
+        <AddUserDialog
+          onClose={() => setAdding(false)}
+          onCreated={(user) => {
+            setCreated(user);
+            setAdding(false);
+          }}
+        />
+      )}
       {error ? (
         <LoadError error={error} onRetry={() => void refetch()} />
       ) : !data ? (
@@ -105,21 +135,10 @@ function Pager(props: {
 }
 
 function LoadError({ error, onRetry }: { error: Error; onRetry: () => void }) {
-  const linkClass = "font-medium text-emerald-800 underline";
-  if (error instanceof ApiRequestError && error.code === "PASSWORD_CHANGE_REQUIRED") {
-    return (
-      <p role="alert" className="mt-6 text-sm">
-        You need to change your default password before you can see users.{" "}
-        <Link to="/change-password" className={linkClass}>
-          Change password
-        </Link>
-      </p>
-    );
-  }
   return (
     <p role="alert" className="mt-6 text-sm text-red-700">
       {error instanceof ApiRequestError ? error.message : "Unable to load users."}{" "}
-      <button type="button" onClick={onRetry} className={linkClass}>
+      <button type="button" onClick={onRetry} className="font-medium text-emerald-800 underline">
         Try again
       </button>
     </p>

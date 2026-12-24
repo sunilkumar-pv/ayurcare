@@ -197,7 +197,7 @@ Note: sessions, verification tokens and rate-limit counters are temporary techni
 - `staff@ayurcare.local`
 - `patient@ayurcare.local`
 
-Every seed user has password `123456` and `mustChangePassword = true`.
+Every seed user has password `123456` and `mustChangePassword = false`.
 
 The seed runs **only when `NODE_ENV` is not `production`**. Production users get real passwords at go-live.
 

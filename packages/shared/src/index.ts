@@ -60,6 +60,17 @@ export const userListItemSchema = z.object({
 });
 export type UserListItem = z.infer<typeof userListItemSchema>;
 
+/** Admins can't be created: the seeded admin is the only one (project-scope §3.1). */
+export const createUserSchema = z.object({
+  name: z.string().trim().min(1, "Enter a name").max(100, "Use at most 100 characters"),
+  email: z.email("Enter a valid email address"),
+  role: z.enum([Role.DOCTOR, Role.STAFF, Role.PATIENT], "Choose a role"),
+});
+export type CreateUserInput = z.infer<typeof createUserSchema>;
+
+export const userResponseSchema = z.object({ data: userListItemSchema });
+export type UserResponse = z.infer<typeof userResponseSchema>;
+
 export const userListResponseSchema = z.object({
   data: z.array(userListItemSchema),
   meta: z.object({ page: z.number(), pageSize: z.number(), total: z.number() }),

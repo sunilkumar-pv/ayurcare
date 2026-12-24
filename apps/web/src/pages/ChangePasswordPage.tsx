@@ -1,12 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { useNavigate } from "react-router";
+import { Navigate } from "react-router";
 import { type ChangePasswordInput, changePasswordSchema } from "@ayurcare/shared";
 import { TextField } from "../components/TextField.tsx";
 import { authClient, authErrorMessage } from "../lib/auth-client.ts";
 
 export function ChangePasswordPage() {
-  const navigate = useNavigate();
+  const { data: session, refetch } = authClient.useSession();
+  const [changed, setChanged] = useState(false);
   const {
     register,
     handleSubmit,
@@ -16,6 +18,10 @@ export function ChangePasswordPage() {
     resolver: zodResolver(changePasswordSchema),
     defaultValues: { currentPassword: "", newPassword: "", confirmPassword: "" },
   });
+
+  const mustChange = session?.user.mustChangePassword;
+  // Leave only once the session shows the change, or AppLayout would send the user back here.
+  if (changed && !mustChange) return <Navigate to="/" replace />;
 
   async function onSubmit({ currentPassword, newPassword }: ChangePasswordInput) {
     try {
@@ -30,7 +36,8 @@ export function ChangePasswordPage() {
         });
         return;
       }
-      await navigate("/", { replace: true });
+      setChanged(true);
+      await refetch();
     } catch {
       setError("root", { message: "Unable to reach the server. Please try again." });
     }
@@ -40,6 +47,7 @@ export function ChangePasswordPage() {
     <div className="max-w-sm">
       <h1 className="text-2xl font-semibold">Change password</h1>
       <p className="mt-1 text-sm text-stone-600">
+        {mustChange && "You need to replace the default password before you can continue. "}
         Use at least 8 characters, with both letters and numbers.
       </p>
       <form
