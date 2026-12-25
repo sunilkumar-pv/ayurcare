@@ -37,7 +37,12 @@ export function createApp() {
   if (env.NODE_ENV === "production") {
     app.set("trust proxy", ["loopback", "linklocal", "uniquelocal"]);
   }
-  app.use(helmet());
+  app.use(
+    helmet({
+      // Added to Helmet's defaults: the website's Contact page shows a Google map.
+      contentSecurityPolicy: { directives: { "frame-src": ["https://www.google.com"] } },
+    }),
+  );
   app.use(pinoHttp({ logger, serializers: { req: withoutQuery } }));
   app.use(setClientIp);
   // Must come before express.json(): Better Auth reads the raw request body itself.

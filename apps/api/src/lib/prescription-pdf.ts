@@ -11,12 +11,15 @@ import {
 import boldFont from "dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf" with { type: "file" };
 import regularFont from "dejavu-fonts-ttf/ttf/DejaVuSans.ttf" with { type: "file" };
 import PDFDocument from "pdfkit";
+// The web app's ayurcare-logo.svg as a picture, because PDFKit can't draw SVG files.
+import logo from "../assets/logo.png" with { type: "file" };
 
-// The import is an absolute path in development, and relative to the bundle in production.
-const fontPath = (file: string) => path.resolve(import.meta.dir, file);
+// An import is an absolute path in development, and relative to the bundle in production.
+const filePath = (file: string) => path.resolve(import.meta.dir, file);
 
 const MARGIN = 50;
-const GREEN = "#065f46";
+const LOGO_WIDTH = 150;
+const LOGO_HEIGHT = LOGO_WIDTH * (248 / 1144);
 const GREY = "#a8a29e";
 /** Together as wide as the text area of an A4 page. */
 const COLUMN_WIDTHS = [115, 75, 85, 75, 40, 105];
@@ -31,7 +34,7 @@ export function prescriptionPdf(prescription: PrescriptionDetails): Promise<Buff
   const doc = new PDFDocument({
     size: "A4",
     margin: MARGIN,
-    font: fontPath(regularFont),
+    font: filePath(regularFont),
     lang: "en-IN",
     info: { Title: `Prescription ${visit.visitCode}`, Author: "AyurCare" },
   });
@@ -41,8 +44,8 @@ export function prescriptionPdf(prescription: PrescriptionDetails): Promise<Buff
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
   });
-  doc.registerFont("regular", fontPath(regularFont));
-  doc.registerFont("bold", fontPath(boldFont));
+  doc.registerFont("regular", filePath(regularFont));
+  doc.registerFont("bold", filePath(boldFont));
 
   const width = doc.page.width - 2 * MARGIN;
   const half = width / 2 - 10;
@@ -63,8 +66,9 @@ export function prescriptionPdf(prescription: PrescriptionDetails): Promise<Buff
     );
   }
 
-  doc.font("bold").fontSize(18).fillColor(GREEN).text("AyurCare").fillColor("black");
-  doc.moveDown(0.3).fontSize(10);
+  doc.image(filePath(logo), MARGIN, MARGIN, { width: LOGO_WIDTH });
+  doc.y = MARGIN + LOGO_HEIGHT + 10;
+  doc.fontSize(10);
   columns(
     ["Prescription"],
     [

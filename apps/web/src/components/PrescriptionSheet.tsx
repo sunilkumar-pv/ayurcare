@@ -9,7 +9,13 @@ export function PrescriptionSheet({ prescription }: { prescription: Prescription
     <article className="mt-4 rounded-xl border border-stone-200 bg-white p-8 print:mt-0 print:rounded-none print:border-0 print:p-0">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-stone-300 pb-4">
         <div>
-          <p className="text-2xl font-semibold text-emerald-800">AyurCare</p>
+          <img
+            src="/assets/images/ayurcare-logo.svg"
+            alt="AyurCare"
+            width={224}
+            height={56}
+            className="-ml-1.5 h-14 w-auto"
+          />
           <h1 className="mt-1 font-medium">Prescription</h1>
         </div>
         <div className="text-right text-sm">

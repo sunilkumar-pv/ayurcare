@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { Clock, type LucideIcon, Mail, MapPin, Phone } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { useForm } from "react-hook-form";
 import { type EnquiryInput, enquiryInputSchema } from "@ayurcare/shared";
 import { FormError } from "../../components/FormError.tsx";
@@ -7,29 +8,37 @@ import { TextAreaField } from "../../components/TextAreaField.tsx";
 import { TextField } from "../../components/TextField.tsx";
 import { apiErrorMessage, apiPost } from "../../lib/api.ts";
 import { hospital } from "../../lib/hospital.ts";
+import { cardClass } from "../../lib/styles.ts";
 
 export function ContactPage() {
   return (
     <>
       <h1 className="text-3xl font-semibold text-emerald-900">Contact us</h1>
-      <div className="mt-6 grid items-start gap-8 md:grid-cols-2">
-        <div className="space-y-6">
-          <section aria-labelledby="address">
-            <h2 id="address" className="font-semibold">
-              Address
-            </h2>
+      <p className="mt-2 text-stone-700">
+        Visit us, call us or send us a message. We are happy to help.
+      </p>
+      {/* Two cards of the same height: the map fills what the details leave free. */}
+      <div className="mt-6 grid gap-6 md:grid-cols-2">
+        <section aria-labelledby="find-us" className={`flex flex-col gap-6 p-6 ${cardClass}`}>
+          <h2 id="find-us" className="text-xl font-semibold text-emerald-900">
+            Find us
+          </h2>
+          <InfoSection title="Address" icon={MapPin}>
             <address className="mt-1 text-stone-700 not-italic">
               {hospital.addressLines.map((line) => (
                 <div key={line}>{line}</div>
               ))}
-              <div className="mt-2">{hospital.phone}</div>
-              <div>{hospital.email}</div>
+              <div className="mt-3 flex items-center gap-2">
+                <Phone aria-hidden="true" className="size-4 shrink-0 text-emerald-700" />
+                {hospital.phone}
+              </div>
+              <div className="mt-1 flex items-center gap-2">
+                <Mail aria-hidden="true" className="size-4 shrink-0 text-emerald-700" />
+                {hospital.email}
+              </div>
             </address>
-          </section>
-          <section aria-labelledby="timings">
-            <h2 id="timings" className="font-semibold">
-              Timings
-            </h2>
+          </InfoSection>
+          <InfoSection title="Timings" icon={Clock}>
             <dl className="mt-1 space-y-2 text-stone-700">
               {hospital.timings.map(({ days, hours }) => (
                 <div key={days}>
@@ -38,11 +47,33 @@ export function ContactPage() {
                 </div>
               ))}
             </dl>
-          </section>
-        </div>
+          </InfoSection>
+          <iframe
+            title={`Map showing ${hospital.name}`}
+            src={`https://www.google.com/maps?q=${encodeURIComponent(hospital.mapQuery)}&z=16&output=embed`}
+            loading="lazy"
+            allowFullScreen
+            className="min-h-60 w-full flex-1 rounded-lg border border-emerald-900/10"
+          />
+        </section>
         <EnquiryForm />
       </div>
     </>
+  );
+}
+
+function InfoSection(props: { title: string; icon: LucideIcon; children: ReactNode }) {
+  const { title, icon: Icon, children } = props;
+  return (
+    <div className="flex gap-4">
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-800 text-white">
+        <Icon aria-hidden="true" className="size-5" />
+      </span>
+      <div className="min-w-0">
+        <h3 className="font-semibold text-emerald-900">{title}</h3>
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -68,8 +99,8 @@ function EnquiryForm() {
   }
 
   return (
-    <section aria-labelledby="enquiry" className="rounded-xl border border-stone-200 bg-white p-6">
-      <h2 id="enquiry" className="text-xl font-semibold">
+    <section aria-labelledby="enquiry" className={`p-6 ${cardClass}`}>
+      <h2 id="enquiry" className="text-xl font-semibold text-emerald-900">
         Send us a message
       </h2>
       {sent ? (
@@ -105,7 +136,7 @@ function EnquiryForm() {
           <TextAreaField
             {...register("message")}
             label="Message"
-            rows={5}
+            rows={9}
             error={errors.message?.message}
           />
           <p className="text-sm text-stone-600">
@@ -116,7 +147,7 @@ function EnquiryForm() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="rounded-md bg-emerald-800 px-5 py-2 font-medium text-white hover:bg-emerald-900 disabled:opacity-60"
+            className="w-full rounded-md bg-emerald-800 px-5 py-2 font-medium text-white hover:bg-emerald-900 disabled:opacity-60"
           >
             {isSubmitting ? "Sending…" : "Send"}
           </button>

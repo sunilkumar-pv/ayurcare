@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 180" role="img" aria-labelledby="title desc">
+  <title id="title">AyurCare — Hospital Management System</title>
+  <desc id="desc">Green medical cross above two leaves, alongside the AyurCare wordmark.</desc>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8bd329"/><stop offset="1" stop-color="#00875a"/></linearGradient>
+    <linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#087b55"/><stop offset="1" stop-color="#064b3d"/></linearGradient>
+  </defs>
+  <g transform="translate(12 12)">
+    <path d="M78 20a64 64 0 0 1 64 64" fill="none" stroke="#8bd329" stroke-width="7" stroke-linecap="round"/>
+    <path d="M78 20a64 64 0 0 0-64 64" fill="none" stroke="#8bd329" stroke-width="7" stroke-linecap="round"/>
+    <path d="M65 43h26v24h24v26H91v24H65V93H41V67h24z" fill="url(#g)"/>
+    <circle cx="78" cy="82" r="6" fill="#fff"/>
+    <path d="M76 128C48 126 21 108 7 81c31-1 57 12 69 39z" fill="url(#g)"/>
+    <path d="M80 128c28-2 55-20 69-47-31-1-57 12-69 39z" fill="url(#d)"/>
+    <path d="M78 126v-20" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <text x="190" y="91" font-family="Inter, Arial, sans-serif" font-size="76" font-weight="750" letter-spacing="-3" fill="#064b3d">Ayur<tspan fill="#39a936">Care</tspan></text>
+  <text x="195" y="133" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="600" letter-spacing="2.4" fill="#273b3a">HOSPITAL MANAGEMENT SYSTEM</text>
+</svg>

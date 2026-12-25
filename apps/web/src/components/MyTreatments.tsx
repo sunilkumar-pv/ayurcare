@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type MyTreatment, myTreatmentListResponseSchema } from "@ayurcare/shared";
 import { apiGet } from "../lib/api.ts";
 import { formatDate } from "../lib/format.ts";
+import { cardClass } from "../lib/styles.ts";
 import { LoadError } from "./LoadError.tsx";
 import { RatingDialog } from "./RatingDialog.tsx";
 import { Stars } from "./Stars.tsx";
@@ -23,13 +24,13 @@ export function MyTreatments() {
 
   return (
     <section aria-labelledby="my-treatments" className="mt-8">
-      <h2 id="my-treatments" className="font-semibold">
+      <h2 id="my-treatments" className="text-lg font-semibold text-emerald-900">
         Completed treatments
       </h2>
       <p role="status" className="mt-2 text-sm text-emerald-800 empty:hidden">
         {message}
       </p>
-      <ul className="mt-3 divide-y divide-stone-100 rounded-xl border border-stone-200 bg-white text-sm">
+      <ul className={`mt-3 divide-y divide-stone-100 overflow-hidden text-sm ${cardClass}`}>
         {data.data.map((treatment) => (
           <li
             key={treatment.id}

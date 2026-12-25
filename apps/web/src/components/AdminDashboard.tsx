@@ -1,5 +1,14 @@
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import {
+  Activity,
+  CalendarCheck,
+  CalendarDays,
+  CalendarRange,
+  CircleAlert,
+  UserPlus,
+  Users,
+} from "lucide-react";
 import { Link } from "react-router";
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
@@ -10,10 +19,9 @@ import {
 } from "@ayurcare/shared";
 import { apiGet } from "../lib/api.ts";
 import { statusLabels } from "../lib/appointments.ts";
+import { cardClass } from "../lib/styles.ts";
 import { LoadError } from "./LoadError.tsx";
 import { StatTile } from "./StatTile.tsx";
-
-const cardClass = "rounded-xl border border-stone-200 bg-white p-5";
 
 export default function AdminDashboard() {
   const { data, error, refetch } = useQuery({
@@ -49,25 +57,40 @@ export default function AdminDashboard() {
             : `${unreadEnquiries} unread enquiries from the website.`}
         </Notice>
       )}
-      <h2 className="mt-8 text-lg font-semibold">Appointments</h2>
+      <h2 className="mt-8 text-lg font-semibold text-emerald-900">Appointments</h2>
       <p className="text-sm text-stone-600">Cancelled appointments aren&apos;t counted.</p>
       <dl className="mt-3 grid gap-4 sm:grid-cols-3">
-        <StatTile label="Today" value={appointments.today} />
-        <StatTile label="This month" value={appointments.thisMonth} />
-        <StatTile label="This year" value={appointments.thisYear} />
+        <StatTile label="Today" value={appointments.today} icon={CalendarCheck} />
+        <StatTile label="This month" value={appointments.thisMonth} icon={CalendarDays} />
+        <StatTile label="This year" value={appointments.thisYear} icon={CalendarRange} />
       </dl>
 
-      <h2 className="mt-8 text-lg font-semibold">Patients</h2>
+      <h2 className="mt-8 text-lg font-semibold text-emerald-900">Patients</h2>
       <dl className="mt-3 grid gap-4 sm:grid-cols-3">
-        <StatTile label="Active patients" value={activePatients} hint="Treatment in progress" />
-        <StatTile label="New patients" value={newPatients} hint={`Registered in ${year}`} />
-        <StatTile label="Old patients" value={oldPatients} hint={`Registered before ${year}`} />
+        <StatTile
+          label="Active patients"
+          value={activePatients}
+          icon={Activity}
+          hint="Treatment in progress"
+        />
+        <StatTile
+          label="New patients"
+          value={newPatients}
+          icon={UserPlus}
+          hint={`Registered in ${year}`}
+        />
+        <StatTile
+          label="Old patients"
+          value={oldPatients}
+          icon={Users}
+          hint={`Registered before ${year}`}
+        />
       </dl>
 
       <div className="mt-8 grid items-start gap-4 md:grid-cols-2">
-        <section aria-labelledby="by-status" className={cardClass}>
+        <section aria-labelledby="by-status" className={`p-5 ${cardClass}`}>
           <div className="flex items-baseline justify-between gap-4">
-            <h2 id="by-status" className="font-semibold">
+            <h2 id="by-status" className="font-semibold text-emerald-900">
               Today by status
             </h2>
             <Link to="/appointments" className="text-sm font-medium text-emerald-800 underline">
@@ -76,8 +99,8 @@ export default function AdminDashboard() {
           </div>
           <StatusChart counts={appointments.todayByStatus} />
         </section>
-        <section aria-labelledby="doctors" className={cardClass}>
-          <h2 id="doctors" className="font-semibold">
+        <section aria-labelledby="doctors" className={`p-5 ${cardClass}`}>
+          <h2 id="doctors" className="font-semibold text-emerald-900">
             Doctors ({doctors.count})
           </h2>
           {doctors.count === 0 && <p className="mt-3 text-sm text-stone-600">No doctors yet.</p>}
@@ -104,8 +127,9 @@ type NoticeProps = { to: string; link: string; children: ReactNode };
 
 function Notice({ to, link, children }: NoticeProps) {
   return (
-    <p className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-5 py-3 text-sm">
-      {children}{" "}
+    <p className="mt-4 flex items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-5 py-3 text-sm">
+      <CircleAlert aria-hidden="true" className="size-5 shrink-0 text-amber-700" />
+      <span>{children}</span>
       <Link to={to} className="font-medium text-emerald-800 underline">
         {link}
       </Link>

@@ -1,15 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
+import { Activity, CalendarCheck } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { doctorDashboardResponseSchema } from "@ayurcare/shared";
 import { apiGet } from "../lib/api.ts";
 import { bookedFor, statusLabels } from "../lib/appointments.ts";
 import { authClient } from "../lib/auth-client.ts";
 import { formatClock, formatDate, formatLongDate } from "../lib/format.ts";
+import { cardClass } from "../lib/styles.ts";
 import { LoadError } from "./LoadError.tsx";
 import { PatientPicker } from "./PatientPicker.tsx";
 import { StatTile } from "./StatTile.tsx";
 
-const cardClass = "rounded-xl border border-stone-200 bg-white p-5";
 const linkClass = "font-medium text-emerald-800 underline";
 
 export function DoctorDashboard() {
@@ -40,17 +41,23 @@ function Figures() {
   return (
     <>
       <dl className="mt-6 grid gap-4 sm:grid-cols-2">
-        <StatTile label="Appointments today" value={notCancelled} hint="Without cancelled ones" />
+        <StatTile
+          label="Appointments today"
+          value={notCancelled}
+          icon={CalendarCheck}
+          hint="Without cancelled ones"
+        />
         <StatTile
           label="Active patients"
           value={activePatients.count}
+          icon={Activity}
           hint="Your treatments in progress"
         />
       </dl>
 
-      <section aria-labelledby="today" className={`mt-4 ${cardClass}`}>
+      <section aria-labelledby="today" className={`mt-4 p-5 ${cardClass}`}>
         <div className="flex items-baseline justify-between gap-4">
-          <h2 id="today" className="font-semibold">
+          <h2 id="today" className="font-semibold text-emerald-900">
             Today&apos;s appointments
           </h2>
           <Link to="/appointments" className={`text-sm ${linkClass}`}>
@@ -105,8 +112,8 @@ function Figures() {
       </section>
 
       <div className="mt-4 grid items-start gap-4 md:grid-cols-2">
-        <section aria-labelledby="active-patients" className={cardClass}>
-          <h2 id="active-patients" className="font-semibold">
+        <section aria-labelledby="active-patients" className={`p-5 ${cardClass}`}>
+          <h2 id="active-patients" className="font-semibold text-emerald-900">
             Active patients
           </h2>
           {activePatients.count === 0 && (
@@ -126,9 +133,9 @@ function Figures() {
             ))}
           </ul>
         </section>
-        <section aria-labelledby="leave" className={cardClass}>
+        <section aria-labelledby="leave" className={`p-5 ${cardClass}`}>
           <div className="flex items-baseline justify-between gap-4">
-            <h2 id="leave" className="font-semibold">
+            <h2 id="leave" className="font-semibold text-emerald-900">
               Upcoming leave
             </h2>
             <Link to={`/doctors/${session?.user.id}`} className={`text-sm ${linkClass}`}>

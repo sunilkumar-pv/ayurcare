@@ -2,10 +2,11 @@ import { useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router";
 import { Role } from "@ayurcare/shared";
 import { authClient } from "../lib/auth-client.ts";
+import { Logo } from "./Logo.tsx";
 import { QueryProvider } from "./QueryProvider.tsx";
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `text-sm font-medium hover:text-emerald-800 ${isActive ? "text-emerald-800" : "text-stone-600"}`;
+  `rounded-md px-2.5 py-1.5 text-sm font-medium hover:text-emerald-800 ${isActive ? "bg-emerald-100 text-emerald-900" : "text-stone-600"}`;
 
 /**
  * Layout for logged-in pages. Sends everyone else to the login page, and users who still have the
@@ -40,11 +41,13 @@ export function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-800 print:min-h-0 print:bg-white">
-      <header className="border-b border-stone-200 bg-white print:hidden">
-        <nav className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <span className="text-lg font-semibold text-emerald-800">AyurCare</span>
+    <div className="min-h-screen bg-[#eef8f3] text-stone-800 print:min-h-0 print:bg-white">
+      <header className="border-b border-emerald-900/10 bg-white print:hidden">
+        <nav className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-2">
+          <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
+            <div className="mr-3">
+              <Logo to="/dashboard" />
+            </div>
             {!mustChangePassword && (
               <NavLink to="/dashboard" className={navLinkClass}>
                 Home

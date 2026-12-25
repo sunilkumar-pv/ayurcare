@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-labelledby="title">
+  <title id="title">AyurCare icon</title>
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f3fbe9"/><stop offset="1" stop-color="#d9f0df"/></linearGradient><linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#91d52e"/><stop offset="1" stop-color="#00845a"/></linearGradient></defs>
+  <rect width="160" height="160" rx="34" fill="url(#bg)"/>
+  <path d="M80 19a58 58 0 0 1 58 58M80 19a58 58 0 0 0-58 58" fill="none" stroke="#86c92b" stroke-width="7" stroke-linecap="round"/>
+  <path d="M69 39h22v21h21v22H91v21H69V82H48V60h21z" fill="#078957"/>
+  <circle cx="80" cy="76" r="5" fill="white"/>
+  <path d="M78 132C49 129 24 110 12 84c29-1 54 12 66 38z" fill="url(#leaf)"/>
+  <path d="M82 132c29-3 54-22 66-48-29-1-54 12-66 38z" fill="#075b45"/>
+  <path d="M80 130v-20" stroke="white" stroke-width="3" stroke-linecap="round"/>
+</svg>
