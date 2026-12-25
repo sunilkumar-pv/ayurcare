@@ -21,7 +21,7 @@ export function ChangePasswordPage() {
 
   const mustChange = session?.user.mustChangePassword;
   // Leave only once the session shows the change, or AppLayout would send the user back here.
-  if (changed && !mustChange) return <Navigate to="/" replace />;
+  if (changed && !mustChange) return <Navigate to="/dashboard" replace />;
 
   async function onSubmit({ currentPassword, newPassword }: ChangePasswordInput) {
     try {

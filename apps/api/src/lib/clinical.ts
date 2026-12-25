@@ -5,6 +5,7 @@ import {
   type Baseline,
   type BaselineInput,
   type Prescription,
+  type PrescriptionDetails,
   type PrescriptionInput,
   Role,
   type TherapySession,
@@ -159,6 +160,47 @@ export const prescriptionSelect = {
     },
   },
 } satisfies Prisma.PrescriptionSelect;
+
+/** Everything the printed prescription shows. */
+export const prescriptionDetailsSelect = {
+  ...prescriptionSelect,
+  visit: {
+    select: {
+      visitCode: true,
+      visitDate: true,
+      patient: {
+        select: { id: true, patientCode: true, name: true, dateOfBirth: true, gender: true },
+      },
+      doctor: {
+        select: {
+          id: true,
+          name: true,
+          doctorProfile: { select: { qualification: true, registrationNo: true } },
+        },
+      },
+    },
+  },
+} satisfies Prisma.PrescriptionSelect;
+
+type PrescriptionDetailsRow = Prisma.PrescriptionGetPayload<{
+  select: typeof prescriptionDetailsSelect;
+}>;
+
+export function toPrescriptionDetails(row: PrescriptionDetailsRow): PrescriptionDetails {
+  const { visit, ...prescription } = row;
+  const { patient, doctor } = visit;
+  return {
+    ...prescription,
+    visit: { visitCode: visit.visitCode, visitDate: dateOnly(visit.visitDate) },
+    patient: { ...patient, dateOfBirth: toDateOnly(patient.dateOfBirth) },
+    doctor: {
+      id: doctor.id,
+      name: doctor.name,
+      qualification: doctor.doctorProfile?.qualification ?? null,
+      registrationNo: doctor.doctorProfile?.registrationNo ?? null,
+    },
+  };
+}
 
 export function prescriptionAuditFields({ notes, items }: Prescription) {
   return { notes, items };

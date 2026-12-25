@@ -6,5 +6,5 @@ import { authClient } from "../lib/auth-client.ts";
 export function RequireRole({ roles }: { roles: Role[] }) {
   const { data: session } = authClient.useSession();
   const allowed = roles.some((role) => role === session?.user.role);
-  return allowed ? <Outlet /> : <Navigate to="/" replace />;
+  return allowed ? <Outlet /> : <Navigate to="/dashboard" replace />;
 }

@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Navigate } from "react-router";
+import { Link, Navigate } from "react-router";
 import { type LoginInput, loginSchema } from "@ayurcare/shared";
 import { TextField } from "../components/TextField.tsx";
 import { authClient, authErrorMessage } from "../lib/auth-client.ts";
@@ -18,7 +18,7 @@ export function LoginPage() {
     defaultValues: { email: "", password: "" },
   });
 
-  if (session) return <Navigate to="/" replace />;
+  if (session) return <Navigate to="/dashboard" replace />;
 
   async function onSubmit(values: LoginInput) {
     try {
@@ -75,6 +75,9 @@ export function LoginPage() {
             {isSubmitting ? "Signing in…" : "Sign in"}
           </button>
         </form>
+        <Link to="/" className="mt-6 block text-sm font-medium text-emerald-800 hover:underline">
+          ← Back to the website
+        </Link>
       </div>
     </main>
   );

@@ -233,6 +233,7 @@ model Treatment {
   status          TreatmentStatus  @default(ACTIVE)
   visits          Visit[]
   therapySessions TherapySession[]
+  rating          Rating?
   branchId        String?          @db.Uuid
   createdAt       DateTime         @default(now())
   createdBy       String?          @db.Uuid
@@ -246,6 +247,30 @@ model Treatment {
   @@index([patientId, startDate])
   @@index([status, doctorId])
   @@map("treatments")
+}
+
+/// A patient's rating of a completed treatment. Given once, and never changed by the patient.
+model Rating {
+  id              String    @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  treatmentId     String    @unique @db.Uuid
+  treatment       Treatment @relation(fields: [treatmentId], references: [id], onDelete: Restrict)
+  /// 1 to 5 (checked by the database).
+  stars           Int
+  comment         String?
+  isCommentHidden Boolean   @default(false)
+  /// When an admin reviewed it. Only 1 or 2 stars need a review.
+  reviewedAt      DateTime?
+  reviewedBy      String?   @db.Uuid
+  branchId        String?   @db.Uuid
+  createdAt       DateTime  @default(now())
+  createdBy       String?   @db.Uuid
+  updatedAt       DateTime  @updatedAt
+  updatedBy       String?   @db.Uuid
+  deletedAt       DateTime?
+  deletedBy       String?   @db.Uuid
+
+  @@index([createdAt])
+  @@map("ratings")
 }
 
 model Visit {
@@ -445,6 +470,27 @@ model DoctorLeave {
 
   @@unique([doctorId, date], where: { deletedAt: null })
   @@map("doctor_leaves")
+}
+
+/// A message from the public website's contact form.
+model Enquiry {
+  id        String    @id @default(dbgenerated("pg_catalog.gen_random_uuid()")) @db.Uuid
+  name      String
+  /// A visitor gives a phone number, an email address or both.
+  phone     String?
+  email     String?
+  message   String
+  isRead    Boolean   @default(false)
+  branchId  String?   @db.Uuid
+  createdAt DateTime  @default(now())
+  createdBy String?   @db.Uuid
+  updatedAt DateTime  @updatedAt
+  updatedBy String?   @db.Uuid
+  deletedAt DateTime?
+  deletedBy String?   @db.Uuid
+
+  @@index([createdAt])
+  @@map("enquiries")
 }
 
 enum AppointmentStatus {

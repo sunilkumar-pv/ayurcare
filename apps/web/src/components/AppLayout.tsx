@@ -46,7 +46,7 @@ export function AppLayout() {
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <span className="text-lg font-semibold text-emerald-800">AyurCare</span>
             {!mustChangePassword && (
-              <NavLink to="/" className={navLinkClass}>
+              <NavLink to="/dashboard" className={navLinkClass}>
                 Home
               </NavLink>
             )}
@@ -68,6 +68,12 @@ export function AppLayout() {
             )}
             {!mustChangePassword && session.user.role === Role.ADMIN && (
               <>
+                <NavLink to="/ratings" className={navLinkClass}>
+                  Ratings
+                </NavLink>
+                <NavLink to="/enquiries" className={navLinkClass}>
+                  Enquiries
+                </NavLink>
                 <NavLink to="/users" className={navLinkClass}>
                   Users
                 </NavLink>

@@ -5,8 +5,8 @@ import type { prisma } from "./prisma.ts";
 type AuditFields = NonNullable<AuditChanges["after"]>;
 
 type Entry = {
-  /** Who did it. */
-  userId: string;
+  /** Who did it. null for a visitor of the public website. */
+  userId: string | null;
   ipAddress?: string | null;
   action: AuditAction;
   entity: string;

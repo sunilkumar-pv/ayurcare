@@ -14,16 +14,20 @@ import { attachmentsRouter } from "./routes/attachments.ts";
 import { auditLogsRouter } from "./routes/audit-logs.ts";
 import { dashboardRouter } from "./routes/dashboard.ts";
 import { doctorsRouter } from "./routes/doctors.ts";
+import { enquiriesRouter } from "./routes/enquiries.ts";
 import { healthRouter } from "./routes/health.ts";
 import { holidaysRouter } from "./routes/holidays.ts";
 import { leavesRouter } from "./routes/leaves.ts";
 import { meRouter } from "./routes/me.ts";
 import { patientsRouter } from "./routes/patients.ts";
+import { portalRouter } from "./routes/portal.ts";
 import { prescriptionsRouter } from "./routes/prescriptions.ts";
+import { ratingsRouter } from "./routes/ratings.ts";
 import { therapySessionsRouter } from "./routes/therapy-sessions.ts";
 import { treatmentsRouter } from "./routes/treatments.ts";
 import { usersRouter } from "./routes/users.ts";
 import { visitsRouter } from "./routes/visits.ts";
+import { websiteRouter } from "./routes/website.ts";
 
 export function createApp() {
   const app = express();
@@ -43,6 +47,7 @@ export function createApp() {
   const api = express.Router();
   api.use(originCheck);
   api.use("/health", healthRouter);
+  api.use("/website", websiteRouter);
   api.use("/me", meRouter);
   api.use("/users", usersRouter);
   api.use("/doctors", doctorsRouter);
@@ -50,6 +55,9 @@ export function createApp() {
   api.use("/treatments", treatmentsRouter);
   api.use("/visits", visitsRouter);
   api.use("/prescriptions", prescriptionsRouter);
+  api.use("/portal", portalRouter);
+  api.use("/ratings", ratingsRouter);
+  api.use("/enquiries", enquiriesRouter);
   api.use("/therapy-sessions", therapySessionsRouter);
   api.use("/attachments", attachmentsRouter);
   api.use("/holidays", holidaysRouter);

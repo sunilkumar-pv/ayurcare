@@ -1,6 +1,8 @@
 import { lazy, Suspense } from "react";
 import { Role } from "@ayurcare/shared";
 import { DoctorDashboard } from "../components/DoctorDashboard.tsx";
+import { MyPrescriptions } from "../components/MyPrescriptions.tsx";
+import { MyTreatments } from "../components/MyTreatments.tsx";
 import { authClient } from "../lib/auth-client.ts";
 
 // Loaded separately, because only admins need the chart library.
@@ -18,6 +20,12 @@ export function HomePage() {
         </Suspense>
       )}
       {role === Role.DOCTOR && <DoctorDashboard />}
+      {role === Role.PATIENT && (
+        <>
+          <MyPrescriptions />
+          <MyTreatments />
+        </>
+      )}
     </>
   );
 }

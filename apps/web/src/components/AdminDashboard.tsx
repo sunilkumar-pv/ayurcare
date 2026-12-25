@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -22,10 +23,32 @@ export default function AdminDashboard() {
   if (error) return <LoadError error={error} onRetry={() => void refetch()} />;
   if (!data) return <p className="mt-6 text-sm text-stone-600">Loading…</p>;
 
-  const { activePatients, oldPatients, newPatients, doctors, appointments } = data.data;
+  const {
+    activePatients,
+    oldPatients,
+    newPatients,
+    doctors,
+    appointments,
+    ratingsToReview,
+    unreadEnquiries,
+  } = data.data;
   const year = todayInIndia().slice(0, 4);
   return (
     <>
+      {ratingsToReview > 0 && (
+        <Notice to="/ratings?show=review" link="Review">
+          {ratingsToReview === 1
+            ? "1 low rating needs a review."
+            : `${ratingsToReview} low ratings need a review.`}
+        </Notice>
+      )}
+      {unreadEnquiries > 0 && (
+        <Notice to="/enquiries?show=unread" link="Read">
+          {unreadEnquiries === 1
+            ? "1 unread enquiry from the website."
+            : `${unreadEnquiries} unread enquiries from the website.`}
+        </Notice>
+      )}
       <h2 className="mt-8 text-lg font-semibold">Appointments</h2>
       <p className="text-sm text-stone-600">Cancelled appointments aren&apos;t counted.</p>
       <dl className="mt-3 grid gap-4 sm:grid-cols-3">
@@ -74,6 +97,19 @@ export default function AdminDashboard() {
         </section>
       </div>
     </>
+  );
+}
+
+type NoticeProps = { to: string; link: string; children: ReactNode };
+
+function Notice({ to, link, children }: NoticeProps) {
+  return (
+    <p className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-5 py-3 text-sm">
+      {children}{" "}
+      <Link to={to} className="font-medium text-emerald-800 underline">
+        {link}
+      </Link>
+    </p>
   );
 }
 

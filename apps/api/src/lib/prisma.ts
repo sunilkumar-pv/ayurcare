@@ -40,5 +40,7 @@ export const prisma = new PrismaClient({
     holiday: skipDeleted,
     doctorLeave: skipDeleted,
     appointment: skipDeleted,
+    rating: skipDeleted,
+    enquiry: skipDeleted,
   },
 });

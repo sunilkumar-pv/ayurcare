@@ -1,11 +1,6 @@
-import {
-  AttachmentCategory,
-  Constitution,
-  DoshaLevel,
-  FoodRelation,
-  TherapyType,
-  Timing,
-} from "@ayurcare/shared";
+import { AttachmentCategory, Constitution, DoshaLevel, TherapyType } from "@ayurcare/shared";
+
+export { foodRelationLabels, formatTiming, timingLabels } from "@ayurcare/shared";
 
 export const constitutionLabels: Record<Constitution, string> = {
   VATA: "Vata",
@@ -39,17 +34,6 @@ export const therapyLabels: Record<TherapyType, string> = {
   OTHER: "Other",
 };
 
-export const timingLabels: Record<Timing, string> = {
-  MORNING: "Morning",
-  NOON: "Noon",
-  NIGHT: "Night",
-};
-
-export const foodRelationLabels: Record<FoodRelation, string> = {
-  BEFORE_FOOD: "Before food",
-  AFTER_FOOD: "After food",
-};
-
 export const attachmentCategoryLabels: Record<AttachmentCategory, string> = {
   LAB_REPORT: "Lab report",
   SCAN: "Scan",
@@ -57,14 +41,6 @@ export const attachmentCategoryLabels: Record<AttachmentCategory, string> = {
   LEGACY_RECORD: "Paper record",
   OTHER: "Other",
 };
-
-/** "Morning, Night", always in the order of the day. */
-export function formatTiming(timing: Timing[]) {
-  return Object.values(Timing)
-    .filter((time) => timing.includes(time))
-    .map((time) => timingLabels[time])
-    .join(", ");
-}
 
 // How form fields become values. An empty number or choice means "not filled in", not 0 or "".
 export const numberField = {

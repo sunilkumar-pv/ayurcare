@@ -24,6 +24,9 @@ export const adminDashboardSchema = z.object({
     /** Every status, including cancelled. */
     todayByStatus: z.record(appointmentStatusSchema, z.number()),
   }),
+  /** Low ratings that no admin has reviewed yet. */
+  ratingsToReview: z.number(),
+  unreadEnquiries: z.number(),
 });
 export type AdminDashboard = z.infer<typeof adminDashboardSchema>;
 export const adminDashboardResponseSchema = z.object({ data: adminDashboardSchema });

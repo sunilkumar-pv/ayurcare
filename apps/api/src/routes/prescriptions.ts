@@ -13,11 +13,12 @@ import {
   deletePrescription,
   patientNotDeleted,
   prescriptionAuditFields,
+  prescriptionDetailsSelect,
   prescriptionItemRows,
   prescriptionSelect,
   recordNotFound,
+  toPrescriptionDetails,
 } from "../lib/clinical.ts";
-import { toDateOnly } from "../lib/patients.ts";
 import { prisma } from "../lib/prisma.ts";
 import { requireAuth, requirePasswordChanged, requireRole } from "../middleware/auth.ts";
 
@@ -29,32 +30,12 @@ const paramsSchema = z.object({ id: z.uuid() });
 const byId = (id: string) => ({ id, visit: { deletedAt: null, ...patientNotDeleted } });
 const notFound = () => recordNotFound("Prescription");
 
-const detailsSelect = {
-  ...prescriptionSelect,
-  visit: {
-    select: {
-      visitCode: true,
-      visitDate: true,
-      patient: {
-        select: { id: true, patientCode: true, name: true, dateOfBirth: true, gender: true },
-      },
-      doctor: {
-        select: {
-          id: true,
-          name: true,
-          doctorProfile: { select: { qualification: true, registrationNo: true } },
-        },
-      },
-    },
-  },
-} as const;
-
 prescriptionsRouter.get("/:id", async (req, res) => {
   const { id } = paramsSchema.parse(req.params);
   const found = await prisma.$transaction(async (tx) => {
     const prescription = await tx.prescription.findFirst({
       where: byId(id),
-      select: detailsSelect,
+      select: prescriptionDetailsSelect,
     });
     if (!prescription) throw notFound();
     await writeAudit(tx, {
@@ -65,21 +46,7 @@ prescriptionsRouter.get("/:id", async (req, res) => {
     });
     return prescription;
   });
-  const { visit, ...prescription } = found;
-  const { patient, doctor } = visit;
-  const body: PrescriptionDetailsResponse = {
-    data: {
-      ...prescription,
-      visit: { visitCode: visit.visitCode, visitDate: visit.visitDate.toISOString().slice(0, 10) },
-      patient: { ...patient, dateOfBirth: toDateOnly(patient.dateOfBirth) },
-      doctor: {
-        id: doctor.id,
-        name: doctor.name,
-        qualification: doctor.doctorProfile?.qualification ?? null,
-        registrationNo: doctor.doctorProfile?.registrationNo ?? null,
-      },
-    },
-  };
+  const body: PrescriptionDetailsResponse = { data: toPrescriptionDetails(found) };
   res.json(body);
 });
 

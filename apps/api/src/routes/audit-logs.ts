@@ -89,41 +89,59 @@ async function recordNames(idsOf: (entities: string[]) => string[]) {
   const where = (entity: string) => ({ id: { in: idsOf([entity]) }, deletedAt: undefined });
   const patient = { select: { name: true, patientCode: true } };
   const visit = { select: { visitCode: true, patient } };
-  const [treatments, visits, prescriptions, sessions, attachments, appointments, leaves, holidays] =
-    await Promise.all([
-      prisma.treatment.findMany({
-        where: where("treatment"),
-        select: { id: true, title: true, patient },
-      }),
-      prisma.visit.findMany({
-        where: where("visit"),
-        select: { id: true, visitCode: true, patient },
-      }),
-      prisma.prescription.findMany({
-        where: where("prescription"),
-        select: { id: true, visit },
-      }),
-      prisma.therapySession.findMany({
-        where: where("therapy_session"),
-        select: { id: true, treatment: { select: { title: true, patient } } },
-      }),
-      prisma.attachment.findMany({
-        where: where("attachment"),
-        select: { id: true, fileName: true, patient },
-      }),
-      prisma.appointment.findMany({
-        where: where("appointment"),
-        select: { id: true, slotStart: true, doctor: { select: { name: true } } },
-      }),
-      prisma.doctorLeave.findMany({
-        where: where("doctor_leave"),
-        select: { id: true, date: true, doctor: { select: { name: true } } },
-      }),
-      prisma.holiday.findMany({
-        where: where("holiday"),
-        select: { id: true, name: true },
-      }),
-    ]);
+  const [
+    treatments,
+    visits,
+    prescriptions,
+    sessions,
+    attachments,
+    appointments,
+    leaves,
+    holidays,
+    ratings,
+    enquiries,
+  ] = await Promise.all([
+    prisma.treatment.findMany({
+      where: where("treatment"),
+      select: { id: true, title: true, patient },
+    }),
+    prisma.visit.findMany({
+      where: where("visit"),
+      select: { id: true, visitCode: true, patient },
+    }),
+    prisma.prescription.findMany({
+      where: where("prescription"),
+      select: { id: true, visit },
+    }),
+    prisma.therapySession.findMany({
+      where: where("therapy_session"),
+      select: { id: true, treatment: { select: { title: true, patient } } },
+    }),
+    prisma.attachment.findMany({
+      where: where("attachment"),
+      select: { id: true, fileName: true, patient },
+    }),
+    prisma.appointment.findMany({
+      where: where("appointment"),
+      select: { id: true, slotStart: true, doctor: { select: { name: true } } },
+    }),
+    prisma.doctorLeave.findMany({
+      where: where("doctor_leave"),
+      select: { id: true, date: true, doctor: { select: { name: true } } },
+    }),
+    prisma.holiday.findMany({
+      where: where("holiday"),
+      select: { id: true, name: true },
+    }),
+    prisma.rating.findMany({
+      where: where("rating"),
+      select: { id: true, treatment: { select: { title: true, patient } } },
+    }),
+    prisma.enquiry.findMany({
+      where: where("enquiry"),
+      select: { id: true, name: true },
+    }),
+  ]);
   const name = (record: string, owner: { name: string; patientCode: string }) =>
     `${record} · ${owner.name} (${owner.patientCode})`;
   return new Map([
@@ -135,5 +153,7 @@ async function recordNames(idsOf: (entities: string[]) => string[]) {
     ...appointments.map((a) => [a.id, `${indianTime(a.slotStart)} · ${a.doctor.name}`] as const),
     ...leaves.map((l) => [l.id, `${toDateOnly(l.date)} · ${l.doctor.name}`] as const),
     ...holidays.map((h) => [h.id, h.name] as const),
+    ...ratings.map((r) => [r.id, name(r.treatment.title, r.treatment.patient)] as const),
+    ...enquiries.map((e) => [e.id, e.name] as const),
   ]);
 }

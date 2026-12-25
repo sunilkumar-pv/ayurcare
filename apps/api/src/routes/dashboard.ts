@@ -8,6 +8,7 @@ import {
 } from "@ayurcare/shared";
 import { appointmentSelect, dayRange, toAppointment } from "../lib/calendar.ts";
 import { prisma } from "../lib/prisma.ts";
+import { needsReviewWhere } from "../lib/ratings.ts";
 import { requireAuth, requirePasswordChanged, requireRole } from "../middleware/auth.ts";
 
 export const dashboardRouter = Router();
@@ -27,28 +28,39 @@ dashboardRouter.get("/admin", requireRole(Role.ADMIN), async (_req, res) => {
   const countAppointments = (slotStart: { gte: Date; lt: Date }) =>
     prisma.appointment.count({ where: { slotStart, status: { not: "CANCELLED" } } });
 
-  const [activePatients, patients, newPatients, doctors, thisMonth, thisYear, statuses] =
-    await Promise.all([
-      prisma.patient.count({
-        where: { treatments: { some: { status: "ACTIVE", deletedAt: null } } },
-      }),
-      prisma.patient.count(),
-      // By the ID, not `createdAt`: for patients from the paper records that is the import date.
-      prisma.patient.count({ where: { patientCode: { startsWith: `${year}-` } } }),
-      prisma.user.findMany({
-        where: { role: Role.DOCTOR, OR: [{ banned: false }, { banned: null }] },
-        select: { id: true, name: true, doctorProfile: { select: { specialization: true } } },
-        orderBy: [{ name: "asc" }, { id: "asc" }],
-      }),
-      countAppointments(between(monthStart, nextMonthStart)),
-      countAppointments(between(`${year}-01-01`, `${Number(year) + 1}-01-01`)),
-      // groupBy doesn't skip soft-deleted rows by itself (see lib/prisma.ts).
-      prisma.appointment.groupBy({
-        by: ["status"],
-        where: { slotStart: dayRange(today), deletedAt: null },
-        _count: true,
-      }),
-    ]);
+  const [
+    activePatients,
+    patients,
+    newPatients,
+    doctors,
+    thisMonth,
+    thisYear,
+    statuses,
+    ratingsToReview,
+    unreadEnquiries,
+  ] = await Promise.all([
+    prisma.patient.count({
+      where: { treatments: { some: { status: "ACTIVE", deletedAt: null } } },
+    }),
+    prisma.patient.count(),
+    // By the ID, not `createdAt`: for patients from the paper records that is the import date.
+    prisma.patient.count({ where: { patientCode: { startsWith: `${year}-` } } }),
+    prisma.user.findMany({
+      where: { role: Role.DOCTOR, OR: [{ banned: false }, { banned: null }] },
+      select: { id: true, name: true, doctorProfile: { select: { specialization: true } } },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+    }),
+    countAppointments(between(monthStart, nextMonthStart)),
+    countAppointments(between(`${year}-01-01`, `${Number(year) + 1}-01-01`)),
+    // groupBy doesn't skip soft-deleted rows by itself (see lib/prisma.ts).
+    prisma.appointment.groupBy({
+      by: ["status"],
+      where: { slotStart: dayRange(today), deletedAt: null },
+      _count: true,
+    }),
+    prisma.rating.count({ where: needsReviewWhere }),
+    prisma.enquiry.count({ where: { isRead: false } }),
+  ]);
 
   const todayByStatus = { BOOKED: 0, ARRIVED: 0, COMPLETED: 0, CANCELLED: 0, NO_SHOW: 0 };
   let todayCount = 0;
@@ -70,6 +82,8 @@ dashboardRouter.get("/admin", requireRole(Role.ADMIN), async (_req, res) => {
         })),
       },
       appointments: { today: todayCount, thisMonth, thisYear, todayByStatus },
+      ratingsToReview,
+      unreadEnquiries,
     },
   };
   res.json(body);

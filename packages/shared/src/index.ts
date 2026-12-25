@@ -11,6 +11,10 @@ export { Gender, genderSchema, paginationQuerySchema, todayInIndia } from "./com
 export * from "./appointments.ts";
 export * from "./clinical.ts";
 export * from "./dashboard.ts";
+export * from "./labels.ts";
+export * from "./portal.ts";
+export * from "./ratings.ts";
+export * from "./website.ts";
 
 export const Role = {
   ADMIN: "admin",

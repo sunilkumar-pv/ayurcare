@@ -474,6 +474,43 @@ All endpoints are for **Admin and Doctor** unless stated otherwise.
 | R4 | Email: verification, self-service forgot-password (Amazon SES) |
 | R5 | Manual backup download for Admin |
 
+### 10.1 R1: Patient portal
+
+| Method & path | Who | Notes |
+|---|---|---|
+| `GET /api/v1/portal/prescriptions` | Patient | Own prescriptions, newest visit first (paginated) |
+| `GET /api/v1/portal/prescriptions/:id` | Patient | One own prescription, with the same content as the printed page |
+| `GET /api/v1/portal/prescriptions/:id/pdf` | Patient | The same prescription as a PDF (`pdfkit`) |
+
+- Another patient's prescription returns 404, the same as one that doesn't exist.
+- Opening or downloading a prescription writes a `VIEW` entry to the audit log.
+- Screens: the patient's Home page (`/dashboard`) lists the prescriptions; `/my-prescriptions/:id` shows one, with Print and Download PDF.
+
+### 10.2 R2: Ratings
+
+| Method & path | Who | Notes |
+|---|---|---|
+| `GET /api/v1/portal/treatments` | Patient | Own completed treatments with their rating. No title, only the doctor and dates |
+| `POST /api/v1/portal/treatments/:id/rating` | Patient | `{ stars, comment? }`. A second rating → 409 `ALREADY_RATED` |
+| `GET /api/v1/ratings?show=all\|review` | Admin | All ratings, newest first, with the average and the number to review |
+| `PATCH /api/v1/ratings/:id` | Admin | `{ isCommentHidden? }`. Any change also marks the rating as reviewed |
+
+- One rating per completed treatment (a unique index on `ratings.treatmentId`). Patients can't change it.
+- 1–2 stars count as flagged until an admin reviews them. The Admin dashboard shows how many are waiting.
+- Admins can hide only the comment. The stars always count towards the average.
+
+### 10.3 R3: Public website
+
+| Method & path | Who | Notes |
+|---|---|---|
+| `GET /api/v1/website` | Public | Active doctors, average rating, and the 6 latest visible comments without the patient's name |
+| `POST /api/v1/website/enquiries` | Public | `{ name, phone, email, message }`, with a phone number or an email. At most 5 per hour per address (`express-rate-limit`) → 429 |
+| `GET /api/v1/enquiries?show=all\|unread` | Admin | The inbox, newest first |
+| `PATCH /api/v1/enquiries/:id` | Admin | `{ isRead }` |
+
+- Public pages: `/`, `/about`, `/contact`. The logged-in home page moved from `/` to `/dashboard`.
+- The hospital's texts, address and phone number are **placeholders** in `apps/web/src/lib/hospital.ts`. Replace them before going live.
+
 ---
 
 ## 11. Assumptions & Decisions

@@ -54,7 +54,7 @@ Browser ──HTTPS──► Caddy (TLS) ──► Express (Bun)
 | Rate limiting | Better Auth's built-in limiter (auth routes) + `express-rate-limit` (other sensitive routes) | |
 | Logging | `pino` + `pino-http` | Structured logs, with no patient data in them |
 | Config | Bun's built-in `.env` loading + a Zod check of environment variables at startup | The app refuses to start if configuration is wrong |
-| PDF (Release 2) | `pdfkit` or `@react-pdf/renderer` | Prescription download for patients |
+| PDF (Release 2) | `pdfkit` + `dejavu-fonts-ttf` | Prescription download for patients. The font is embedded so that letters such as "ā" print. |
 | Email (Release 2) | `nodemailer` with Amazon SES | Called from Better Auth's email callbacks (password reset, email verification) |
 
 ### 2.1 Backend rules
