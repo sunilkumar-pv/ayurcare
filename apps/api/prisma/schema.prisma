@@ -118,6 +118,7 @@ model Patient {
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin)
   @@index([phone])
   @@index([email])
+  @@index([createdAt])
   @@map("patients")
 }
 
@@ -243,6 +244,7 @@ model Treatment {
   // A patient can have only one active treatment.
   @@unique([patientId], map: "treatments_one_active_per_patient", where: raw("((status = 'ACTIVE'::\"TreatmentStatus\") AND (\"deletedAt\" IS NULL))"))
   @@index([patientId, startDate])
+  @@index([status, doctorId])
   @@map("treatments")
 }
 

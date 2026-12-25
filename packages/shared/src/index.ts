@@ -10,6 +10,7 @@ import {
 export { Gender, genderSchema, paginationQuerySchema, todayInIndia } from "./common.ts";
 export * from "./appointments.ts";
 export * from "./clinical.ts";
+export * from "./dashboard.ts";
 
 export const Role = {
   ADMIN: "admin",

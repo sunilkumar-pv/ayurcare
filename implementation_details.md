@@ -46,7 +46,7 @@ MVP Phases 0–5 (each with its API and its screens)  →  Release 2
 
 ### 2.2 "Done" for every phase
 
-- [ ] All endpoints in the phase work and appear in Swagger.
+- [ ] All endpoints in the phase work.
 - [ ] Every endpoint checks the role (permissions matrix in project-scope §3.1).
 - [ ] Inputs are validated with Zod; errors use the standard format.
 - [ ] Soft delete and the audit columns work for the new tables.
@@ -100,15 +100,14 @@ MVP Phases 0–5 (each with its API and its screens)  →  Release 2
    - `validate(schema)` middleware
    - pagination helper
    - response helpers
-9. **Swagger:** OpenAPI generated from the Zod schemas, served at `/api/docs` (development only).
-10. **`packages/shared`:** the `Role` enum and the shared Zod schemas folder.
-11. **Playwright**
+9. **`packages/shared`:** the `Role` enum and the shared Zod schemas folder.
+10. **Playwright**
     - `playwright.config.ts` for API tests.
     - Before the tests run, a global setup:
       1. resets `ayurcare_test` (`prisma migrate reset --force`)
       2. seeds it
       3. starts the API in the background
-12. **Scripts** (`bun run <name>`): `dev`, `build`, `start`, `typecheck`, `lint`, `db:migrate`, `db:seed`, `db:reset`, `test`.
+11. **Scripts** (`bun run <name>`): `dev`, `build`, `start`, `typecheck`, `lint`, `db:migrate`, `db:seed`, `db:reset`, `test`.
 
 ### 3.2 Tests
 
@@ -425,8 +424,8 @@ All endpoints are for **Admin and Doctor** unless stated otherwise.
 |---|---|
 | `activePatients` | Patients with an `ACTIVE` treatment |
 | `doctors` | Count of active doctors, plus a list of name and specialization |
-| `oldPatients` | Registered before 1 January of the current year (IST) |
-| `newPatients` | Registered in the current year |
+| `oldPatients` | Registered before 1 January of the current year (IST), by the year in the patient ID (for imported patients, `createdAt` is the import date) |
+| `newPatients` | Registered in the current year, by the year in the patient ID |
 | `appointments.today` / `.thisMonth` / `.thisYear` | Appointment counts, **excluding cancelled ones** |
 | `appointments.todayByStatus` | Today's appointments broken down by status |
 
@@ -449,7 +448,7 @@ All endpoints are for **Admin and Doctor** unless stated otherwise.
 2. The Doctor dashboard shows only that doctor's appointments.
 3. Staff gets 403 on both dashboards.
 
-**Then: MVP backend review.** The full Playwright API suite passes, followed by your end-to-end review in Swagger.
+**Then: MVP backend review.** The full Playwright API suite passes, followed by your end-to-end review in the browser.
 
 ---
 

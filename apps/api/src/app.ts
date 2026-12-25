@@ -12,6 +12,7 @@ import { originCheck } from "./middleware/origin.ts";
 import { appointmentsRouter } from "./routes/appointments.ts";
 import { attachmentsRouter } from "./routes/attachments.ts";
 import { auditLogsRouter } from "./routes/audit-logs.ts";
+import { dashboardRouter } from "./routes/dashboard.ts";
 import { doctorsRouter } from "./routes/doctors.ts";
 import { healthRouter } from "./routes/health.ts";
 import { holidaysRouter } from "./routes/holidays.ts";
@@ -54,6 +55,7 @@ export function createApp() {
   api.use("/holidays", holidaysRouter);
   api.use("/leaves", leavesRouter);
   api.use("/appointments", appointmentsRouter);
+  api.use("/dashboard", dashboardRouter);
   api.use("/audit-logs", auditLogsRouter);
   app.use("/api/v1", api);
 

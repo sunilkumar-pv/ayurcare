@@ -54,7 +54,6 @@ Browser ──HTTPS──► Caddy (TLS) ──► Express (Bun)
 | Rate limiting | Better Auth's built-in limiter (auth routes) + `express-rate-limit` (other sensitive routes) | |
 | Logging | `pino` + `pino-http` | Structured logs, with no patient data in them |
 | Config | Bun's built-in `.env` loading + a Zod check of environment variables at startup | The app refuses to start if configuration is wrong |
-| API documentation | OpenAPI (Swagger UI) generated from the Zod schemas | Served at `/api/docs` in development only |
 | PDF (Release 2) | `pdfkit` or `@react-pdf/renderer` | Prescription download for patients |
 | Email (Release 2) | `nodemailer` with Amazon SES | Called from Better Auth's email callbacks (password reset, email verification) |
 
